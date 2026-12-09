@@ -1,0 +1,22 @@
+id: unlock
+name: Unlock my account
+description: Locked out after too many attempts? Unlock instantly, no ticket queue.
+icon: unlock
+color: [ "#ffc53d", "#ff7a59" ]
+category: Account & Access
+audience: everyone
+form: []
+title: "Unlock account {{ requester }}"
+steps:
+  - id: check
+    name: Confirm the account is locked
+    type: ad.check
+    with: {user: "{{ requester }}", expect: locked}
+  - id: unlock
+    name: Unlock account
+    type: ad.unlock
+    with: {user: "{{ requester }}"}
+  - id: tell
+    name: Notify user
+    type: notify
+    with: {to: "{{ requester }}", subject: "Your account is unlocked", body: "If you didn't make those sign-in attempts, report it to IT Security."}

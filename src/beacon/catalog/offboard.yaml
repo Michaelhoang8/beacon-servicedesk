@@ -1,0 +1,38 @@
+id: offboard
+name: Employee offboarding
+description: Disable access on the last day, strip group memberships and recover equipment.
+icon: user-minus
+color: [ "#ff5f8f", "#ff9a5c" ]
+category: Account & Access
+audience: managers
+form:
+  - {name: user, label: Employee, type: user, required: true}
+  - {name: last_day, label: Last day, type: date, required: true}
+  - {name: reason, label: Reason, type: select, options: [Resignation, Retirement, End of contract, Termination], required: true}
+title: "Offboard {{ user }} (last day {{ last_day }})"
+steps:
+  - id: approve
+    name: HR approval
+    type: approval
+    approver: aokafor
+    summary: "Offboard {{ user }}: {{ reason }}, last day {{ last_day }}."
+  - id: disable
+    name: Disable AD account
+    type: ad.disable
+    with: {user: "{{ user }}"}
+  - id: groups
+    name: Remove group memberships
+    type: ad.remove_groups
+    with: {user: "{{ user }}"}
+  - id: move
+    name: Move to Disabled Users OU
+    type: ad.move
+    with: {user: "{{ user }}", ou: [Disabled Users]}
+  - id: stamp
+    name: Record reason on account
+    type: ad.set
+    with: {user: "{{ user }}", attrs: {description: "Disabled {{ last_day }} ({{ reason }}) via {{ ticket }}"}}
+  - id: hardware
+    name: Recover laptop and badge
+    type: task
+    with: {group: Desktop Support, title: "Collect equipment from {{ user }} on {{ last_day }}"}

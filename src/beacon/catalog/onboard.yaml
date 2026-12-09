@@ -1,0 +1,42 @@
+id: onboard
+name: New hire onboarding
+description: Create the account, give role-based access and get a laptop ready for day one.
+icon: user-plus
+color: [ "#7c5cff", "#3ad1ff" ]
+category: Account & Access
+audience: managers
+form:
+  - {name: first_name, label: First name, required: true}
+  - {name: last_name, label: Last name, required: true}
+  - {name: department, label: Department, type: department, required: true}
+  - {name: title, label: Job title, required: true}
+  - {name: manager, label: Manager, type: user, required: true}
+  - {name: start_date, label: Start date, type: date, required: true}
+  - {name: needs_laptop, label: Needs a laptop, type: checkbox, default: true}
+title: "Onboard {{ first_name }} {{ last_name }} ({{ department }})"
+steps:
+  - id: approve
+    name: Manager approval
+    type: approval
+    approver: "{{ manager }}"
+    summary: "{{ first_name }} {{ last_name }} starts {{ start_date }} as {{ title }} in {{ department }}."
+  - id: account
+    name: Create AD account
+    type: ad.create_user
+    with: {first: "{{ first_name }}", last: "{{ last_name }}", department: "{{ department }}", title: "{{ title }}", manager: "{{ manager }}"}
+  - id: access
+    name: Grant role-based groups
+    type: ad.add_groups
+    with: {user: "{{ steps.account.sam }}", groups: "{{ org.role_groups[department] }}"}
+  - id: laptop
+    name: Image and deliver laptop
+    type: task
+    when: "{{ needs_laptop }}"
+    with: {group: Desktop Support, title: "Prepare laptop for {{ first_name }} {{ last_name }} (starts {{ start_date }})"}
+  - id: welcome
+    name: Send credentials to manager
+    type: notify
+    with:
+      to: "{{ manager }}"
+      subject: "Account ready for {{ first_name }} {{ last_name }}"
+      body: "Username {{ steps.account.sam }}. The temporary password was delivered by secure message and must be changed at first sign-in."

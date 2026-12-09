@@ -1,0 +1,25 @@
+id: access
+name: Access to an app or folder
+description: Ask for a licence or shared-folder access. The resource owner approves.
+icon: key
+color: [ "#22d3a6", "#3ad1ff" ]
+category: Account & Access
+audience: everyone
+form:
+  - {name: group, label: "What do you need?", type: group, required: true}
+  - {name: justification, label: "Why do you need it?", type: textarea, required: true}
+title: "Access to {{ group }} for {{ requester }}"
+steps:
+  - id: approve
+    name: Owner approval
+    type: approval
+    approver: "{{ org.group_owners.get(group, requester_manager) }}"
+    summary: "{{ requester }} requests {{ group }}: {{ justification }}"
+  - id: grant
+    name: Add to group
+    type: ad.add_groups
+    with: {user: "{{ requester }}", groups: ["{{ group }}"]}
+  - id: tell
+    name: Notify requester
+    type: notify
+    with: {to: "{{ requester }}", subject: "Access granted: {{ group }}", body: "Sign out and back in for the change to apply."}

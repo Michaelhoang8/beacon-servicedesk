@@ -1,0 +1,26 @@
+id: software
+name: Software request
+description: Request a licensed application. Your manager approves and Desktop Support installs it.
+icon: package
+color: [ "#3ad1ff", "#7c5cff" ]
+category: Software
+audience: everyone
+form:
+  - {name: software, label: Application, type: select, options: [AutoCAD, Bluebeam Revu, ArcGIS Pro, Microsoft Project, Visio], required: true}
+  - {name: justification, label: Business reason, type: textarea, required: true}
+title: "{{ software }} for {{ requester }}"
+steps:
+  - id: approve
+    name: Manager approval
+    type: approval
+    approver: "{{ requester_manager }}"
+    summary: "{{ requester }} needs {{ software }}: {{ justification }}"
+  - id: licence
+    name: Assign licence group
+    type: ad.add_groups
+    when: "{{ software in org.software_groups }}"
+    with: {user: "{{ requester }}", groups: ["{{ org.software_groups.get(software) }}"]}
+  - id: install
+    name: Install on device
+    type: task
+    with: {group: Desktop Support, title: "Install {{ software }} for {{ requester }}"}
