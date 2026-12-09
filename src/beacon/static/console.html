@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon · Service Desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5f8f'/%3E%3Cstop offset='.5' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%233ad1ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M16 7l5 18h-10z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0a0918; --bg2:#100e26; --card:rgba(255,255,255,.045); --card2:rgba(255,255,255,.07); --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --txt:#ecebff; --dim:#9d9bc4; --faint:#615f8a;
+  --violet:#7c5cff; --cyan:#3ad1ff; --pink:#ff5f8f; --mint:#22d3a6; --amber:#ffc53d; --red:#ff4d6d; --orange:#ff8a3d;
+  --grad:linear-gradient(120deg,#ff5f8f,#7c5cff 45%,#3ad1ff);
+  --sans:"Inter","Segoe UI",system-ui,-apple-system,"DejaVu Sans",sans-serif;
+  --mono:"JetBrains Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box} html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.45 var(--sans);overflow:hidden}
+button{font:inherit;color:inherit}
+/* aurora */
+.aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.38;animation:float 26s ease-in-out infinite alternate}
+.aurora i:nth-child(1){width:620px;height:620px;background:#7c5cff;left:-160px;top:-180px}
+.aurora i:nth-child(2){width:520px;height:520px;background:#ff5f8f;right:-120px;top:20%;animation-duration:31s;opacity:.22}
+.aurora i:nth-child(3){width:560px;height:560px;background:#3ad1ff;left:35%;bottom:-300px;animation-duration:36s;opacity:.2}
+@keyframes float{0%{transform:translate(0,0) scale(1)}50%{transform:translate(80px,40px) scale(1.12)}100%{transform:translate(-40px,90px) scale(.95)}}
+.noise{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.05;background-image:radial-gradient(#fff 1px,transparent 1px);background-size:3px 3px}
+.shell{position:relative;z-index:1;display:grid;grid-template-columns:232px 1fr;height:100vh}
+
+/* sidebar */
+nav{padding:22px 14px;border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(16,14,38,.7),rgba(10,9,24,.55));backdrop-filter:blur(18px);display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:11px;padding:0 10px 22px}
+.mark{width:34px;height:34px;border-radius:11px;background:var(--grad);display:grid;place-items:center;position:relative;box-shadow:0 8px 24px #7c5cff66}
+.mark::after{content:"";position:absolute;inset:-6px;border-radius:15px;border:2px solid #7c5cff;opacity:0;animation:ping 2.6s ease-out infinite}
+@keyframes ping{0%{opacity:.7;transform:scale(.85)}100%{opacity:0;transform:scale(1.35)}}
+.logo b{font-size:19px;letter-spacing:-.02em}
+.logo small{display:block;color:var(--dim);font-size:11px;letter-spacing:.04em}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;color:var(--dim);cursor:pointer;font-weight:550;transition:.18s;border:1px solid transparent;position:relative}
+.nav-item svg{width:18px;height:18px}
+.nav-item:hover{color:var(--txt);background:var(--card)}
+.nav-item.on{color:#fff;background:linear-gradient(120deg,rgba(124,92,255,.28),rgba(58,209,255,.1));border-color:rgba(124,92,255,.35)}
+.nav-item.on::before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--grad)}
+.nav-item .badge:empty{display:none}
+.nav-item .badge{margin-left:auto;font:700 11px var(--mono);padding:1px 7px;border-radius:99px;background:var(--pink);color:#fff}
+.me{margin-top:auto;display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.me small{color:var(--dim);display:block;font-size:11.5px}
+.portal-link{display:block;text-align:center;margin-top:10px;padding:9px;border-radius:11px;color:var(--cyan);text-decoration:none;border:1px dashed rgba(58,209,255,.35);font-weight:600;font-size:12.5px}
+
+/* main */
+main{overflow:auto;padding:26px 30px 40px;scroll-behavior:smooth}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.top h1{margin:0;font-size:26px;letter-spacing:-.025em;font-weight:750}
+.top h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;color:transparent}
+.top .sub{color:var(--dim);margin-top:2px}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;width:300px}
+.search input{background:none;border:0;outline:0;color:var(--txt);width:100%;font:inherit}
+.live{display:flex;align-items:center;gap:7px;color:var(--mint);font:600 12px var(--mono);padding:7px 11px;border-radius:99px;background:rgba(34,211,166,.1);border:1px solid rgba(34,211,166,.25)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 0 #22d3a6;animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px #22d3a600}100%{box-shadow:0 0 0 0 #22d3a600}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(14px);position:relative;overflow:hidden}
+.card h3{margin:0 0 12px;font-size:13px;color:var(--dim);font-weight:650;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.card h3 .r{margin-left:auto;font-weight:500}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(4,1fr)}
+.kpi{padding:18px 20px}
+.kpi .v{font-size:34px;font-weight:780;letter-spacing:-.03em;line-height:1.1}
+.kpi .l{color:var(--dim);font-size:12.5px;font-weight:600}
+.kpi .d{font-size:12px;color:var(--faint);margin-top:6px}
+.kpi .ic{position:absolute;right:16px;top:16px;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;opacity:.95}
+.kpi .ic svg{width:19px;height:19px;color:#fff}
+.kpi::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--accent,var(--grad));opacity:.9}
+.row2{grid-template-columns:1.6fr 1fr}
+.row3{grid-template-columns:1fr 1fr 1fr}
+.fade-in{animation:fadeup .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fadeup{from{opacity:0;transform:translateY(10px)}}
+
+/* charts */
+.bars{display:flex;align-items:flex-end;gap:8px;height:170px;padding-top:10px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#a18bff,#5b3ff0);box-shadow:0 0 18px #7c5cff55;transform-origin:bottom;animation:grow .9s cubic-bezier(.2,.9,.2,1) both}
+.bar.today i{background:linear-gradient(180deg,#5fe3ff,#2a8dff)}
+.bar span{font:600 10px var(--mono);color:var(--faint)}
+@keyframes grow{from{transform:scaleY(0)}}
+.donut-wrap{display:flex;align-items:center;gap:18px}
+.legend{display:flex;flex-direction:column;gap:7px;font-size:12.5px}
+.legend div{display:flex;align-items:center;gap:8px}
+.legend i{width:9px;height:9px;border-radius:3px}
+.legend b{margin-left:auto;font-family:var(--mono);color:var(--dim);padding-left:12px}
+
+/* tables */
+table{width:100%;border-collapse:separate;border-spacing:0 6px}
+th{text-align:left;color:var(--faint);font:650 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:0 12px 4px}
+td{padding:11px 12px;background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+td:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px} td:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--card2);border-color:var(--line2)}
+tr.sel td{background:rgba(124,92,255,.14);border-color:rgba(124,92,255,.4)}
+.num{font:650 12px var(--mono);color:var(--dim)}
+.pri{display:inline-flex;align-items:center;gap:6px;font:700 11.5px var(--mono);padding:3px 9px;border-radius:99px}
+.pri i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.p1{color:#ff4d6d;background:rgba(255,77,109,.14)} .p1 i{animation:pulse-red 1.4s infinite}
+.p2{color:#ff8a3d;background:rgba(255,138,61,.14)} .p3{color:#ffc53d;background:rgba(255,197,61,.12)} .p4{color:#3ad1ff;background:rgba(58,209,255,.12)}
+@keyframes pulse-red{50%{box-shadow:0 0 0 5px rgba(255,77,109,.2)}}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--card2);border:1px solid var(--line);color:var(--dim)}
+.chip.ok{color:var(--mint);border-color:rgba(34,211,166,.3);background:rgba(34,211,166,.1)}
+.chip.warn{color:var(--amber);border-color:rgba(255,197,61,.3);background:rgba(255,197,61,.1)}
+.chip.bad{color:var(--red);border-color:rgba(255,77,109,.35);background:rgba(255,77,109,.12)}
+.chip.info{color:var(--cyan);border-color:rgba(58,209,255,.3);background:rgba(58,209,255,.1)}
+.chip.vio{color:#b7a6ff;border-color:rgba(124,92,255,.35);background:rgba(124,92,255,.14)}
+.state{font-size:12px;font-weight:650;text-transform:capitalize}
+.sla{display:flex;align-items:center;gap:9px;font:600 12px var(--mono)}
+.sla svg{width:30px;height:30px;transform:rotate(-90deg)}
+.avatar{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-weight:750;font-size:12px;color:#fff;flex:none}
+.who{display:flex;align-items:center;gap:9px}
+.who small{display:block;color:var(--faint);font-size:11.5px}
+
+/* drawer */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:520px;z-index:20;background:linear-gradient(180deg,#14112e,#0d0b20);border-left:1px solid var(--line2);box-shadow:-30px 0 80px #0009;transform:translateX(105%);transition:transform .35s cubic-bezier(.2,.9,.2,1);display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer .hd{padding:22px 24px 16px;border-bottom:1px solid var(--line)}
+.drawer .bd{padding:18px 24px;overflow:auto;flex:1}
+.drawer h2{margin:6px 0 4px;font-size:19px;letter-spacing:-.02em}
+.x{position:absolute;right:18px;top:18px;cursor:pointer;color:var(--dim);background:var(--card);border:1px solid var(--line);border-radius:10px;width:32px;height:32px;display:grid;place-items:center}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:14px 0}
+.meta div small{display:block;color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:650}
+.slabar{height:8px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin:6px 0 4px}
+.slabar i{display:block;height:100%;border-radius:99px;transition:width .6s}
+.timeline{position:relative;margin-top:8px}
+.timeline::before{content:"";position:absolute;left:11px;top:4px;bottom:4px;width:2px;background:linear-gradient(var(--violet),transparent)}
+.ev{position:relative;padding:0 0 14px 34px;font-size:13px}
+.ev::before{content:"";position:absolute;left:5px;top:4px;width:14px;height:14px;border-radius:50%;background:#0d0b20;border:2px solid var(--ev,var(--violet))}
+.ev small{color:var(--faint);font-size:11.5px}
+.ev.k-automation{--ev:var(--cyan)} .ev.k-email{--ev:var(--pink)} .ev.k-work_note{--ev:var(--amber)} .ev.k-state{--ev:var(--mint)}
+.ev.k-work_note .t{background:rgba(255,197,61,.08);border:1px solid rgba(255,197,61,.2);padding:6px 9px;border-radius:9px;margin-top:3px}
+.kb{display:block;padding:10px 12px;border-radius:12px;background:linear-gradient(120deg,rgba(58,209,255,.1),rgba(124,92,255,.08));border:1px solid rgba(58,209,255,.25);margin-bottom:8px}
+.kb b{font-size:13px} .kb p{margin:3px 0 0;color:var(--dim);font-size:12.5px}
+.acct{border-radius:14px;padding:13px;border:1px solid var(--line2);background:var(--card);margin:12px 0}
+.btn{cursor:pointer;border:1px solid var(--line2);background:var(--card2);padding:8px 13px;border-radius:10px;font-weight:650;font-size:13px;transition:.15s;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--violet);box-shadow:0 0 0 3px rgba(124,92,255,.2)}
+.btn.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 6px 20px rgba(124,92,255,.4)}
+.btn.ghost{background:none}
+.btn.mint{background:rgba(34,211,166,.16);border-color:rgba(34,211,166,.4);color:var(--mint)}
+.btn.danger{background:rgba(255,77,109,.14);border-color:rgba(255,77,109,.4);color:var(--red)}
+.btn svg{width:15px;height:15px}
+.btn.sm{padding:5px 10px;font-size:12px}
+textarea,input.in,select.in{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line2);border-radius:11px;color:var(--txt);padding:10px 12px;font:inherit;outline:none}
+textarea:focus,input.in:focus,select.in:focus{border-color:var(--violet)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+
+/* automation pipelines */
+.run{padding:18px 20px;margin-bottom:14px}
+.run-hd{display:flex;align-items:center;gap:12px}
+.run-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none}
+.run-ic svg{width:20px;height:20px;color:#fff}
+.run-hd b{font-size:15px}
+.run-hd small{color:var(--dim);display:block}
+.pipe{display:flex;align-items:flex-start;margin-top:18px;overflow-x:auto;padding-bottom:4px}
+.node{flex:1;min-width:120px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+.node:not(:last-child)::after{content:"";position:absolute;top:19px;left:calc(50% + 22px);right:calc(-50% + 22px);height:3px;border-radius:3px;background:rgba(255,255,255,.08)}
+.node.done:not(:last-child)::after,.node.skipped:not(:last-child)::after{background:linear-gradient(90deg,var(--mint),rgba(34,211,166,.4))}
+.node.running:not(:last-child)::after{background:linear-gradient(90deg,var(--cyan) 0%,rgba(255,255,255,.08) 0%);background-size:200% 100%;animation:flow 1s linear infinite}
+@keyframes flow{from{background-position:100% 0}to{background-position:-100% 0}}
+.dot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:2px solid rgba(255,255,255,.14);background:#0d0b20;position:relative;z-index:1;transition:.3s}
+.dot svg{width:18px;height:18px}
+.node.done .dot{border-color:var(--mint);background:rgba(34,211,166,.16);color:var(--mint);box-shadow:0 0 18px rgba(34,211,166,.35);animation:popin .4s}
+.node.running .dot{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 22px rgba(58,209,255,.5)}
+.node.running .dot::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid transparent;border-top-color:var(--cyan);animation:spin .9s linear infinite}
+.node.waiting .dot{border-color:var(--amber);color:var(--amber);animation:glow 1.6s ease-in-out infinite}
+.node.failed .dot,.node.rejected .dot{border-color:var(--red);color:var(--red);background:rgba(255,77,109,.14)}
+.node.skipped .dot{opacity:.4}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes glow{50%{box-shadow:0 0 22px rgba(255,197,61,.55)}}
+@keyframes popin{from{transform:scale(.6)}}
+.node .nm{font-size:12.5px;font-weight:650;margin-top:9px;max-width:150px}
+.node .dt{font-size:11.5px;color:var(--dim);margin-top:3px;max-width:160px}
+.appr{margin-top:14px;display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;background:rgba(255,197,61,.08);border:1px solid rgba(255,197,61,.25)}
+
+/* directory */
+.dir{display:grid;grid-template-columns:260px 1fr;gap:16px}
+.ou{padding:7px 10px;border-radius:9px;cursor:pointer;display:flex;align-items:center;gap:8px;color:var(--dim);font-size:13px}
+.ou:hover{background:var(--card2);color:var(--txt)} .ou.on{background:rgba(124,92,255,.18);color:#fff}
+.ou svg{width:15px;height:15px;color:var(--violet)}
+.ou b{margin-left:auto;font:600 11px var(--mono);color:var(--faint)}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.person{padding:14px;cursor:pointer;transition:.2s}
+.person:hover{transform:translateY(-2px);border-color:var(--line2)}
+.person .avatar{width:42px;height:42px;border-radius:13px;font-size:14px}
+.person .nm{font-weight:700;margin-top:10px} .person .tt{color:var(--dim);font-size:12.5px}
+.person .flags{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+.groups{display:flex;flex-wrap:wrap;gap:6px}
+.secret{font:700 18px var(--mono);letter-spacing:.04em;padding:12px;border-radius:12px;background:rgba(0,0,0,.35);border:1px dashed var(--violet);text-align:center;margin:10px 0}
+
+/* findings */
+.finding{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}
+.sev{width:8px;align-self:stretch;border-radius:8px}
+.sev.high{background:var(--red);box-shadow:0 0 12px var(--red)} .sev.medium{background:var(--orange)} .sev.low{background:var(--cyan)}
+
+.toasts{position:fixed;right:22px;bottom:22px;z-index:50;display:flex;flex-direction:column;gap:9px}
+.toast{padding:12px 16px;border-radius:13px;background:#1a1638;border:1px solid var(--line2);box-shadow:0 14px 40px #000a;font-weight:600;animation:fadeup .3s;display:flex;gap:9px;align-items:center}
+.toast.err{border-color:var(--red);color:#ffb3c0}
+.modal{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:rgba(5,4,15,.7);backdrop-filter:blur(6px)}
+.modal.show{display:grid}
+.dlg{width:440px;padding:22px;border-radius:18px;background:#15122f;border:1px solid var(--line2);box-shadow:0 30px 80px #000c;animation:fadeup .25s}
+.dlg h3{margin:0 0 10px}
+.empty{padding:40px;text-align:center;color:var(--faint)}
+.spark{height:36px;width:100%}
+::-webkit-scrollbar{width:10px;height:10px} ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+</style>
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div><div class="noise"></div>
+<div class="shell">
+  <nav>
+    <div class="logo"><div class="mark"><svg width="16" height="18" viewBox="0 0 16 18"><path d="M8 0l6 18H2z" fill="#fff"/></svg></div>
+      <div><b>beacon</b><small id="company">PRAIRIE RIDGE · IT</small></div></div>
+    <div class="nav-item" data-v="overview"><svg data-i="home"></svg>Overview</div>
+    <div class="nav-item" data-v="queue"><svg data-i="inbox"></svg>Queue <span class="badge" id="b-queue"></span></div>
+    <div class="nav-item" data-v="automations"><svg data-i="zap"></svg>Automations <span class="badge" id="b-auto" style="background:var(--amber);color:#2a1d00"></span></div>
+    <div class="nav-item" data-v="directory"><svg data-i="users"></svg>Directory</div>
+    <div class="nav-item" data-v="devices"><svg data-i="monitor"></svg>Devices</div>
+    <div class="nav-item" data-v="hygiene"><svg data-i="shield"></svg>AD hygiene <span class="badge" id="b-hyg" style="background:var(--orange)"></span></div>
+    <div class="me"><div class="avatar" style="background:linear-gradient(135deg,#ff5f8f,#7c5cff)">NH</div><div><b>Nadia Haddad</b><small>Service Desk Analyst</small></div></div>
+    <a class="portal-link" href="/portal" target="_blank">Open employee portal ↗</a>
+  </nav>
+  <main id="main"></main>
+</div>
+<div class="drawer" id="drawer"><div class="x" onclick="closeDrawer()">✕</div><div id="dcontent" style="display:contents"></div></div>
+<div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+"use strict";
+const ME = "nhaddad";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ICONS = {
+  home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
+  zap:'<path d="M13 2L3 14h9l-1 8 10-12h-9z"/>', users:'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a5 5 0 0 0-4-4.9"/>',
+  monitor:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>', shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  check:'<path d="M20 6L9 17l-5-5"/>', x:'<path d="M18 6L6 18M6 6l12 12"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pause:'<path d="M9 5v14M15 5v14"/>', skip:'<path d="M5 12h14"/>', alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  "user-plus":'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M19 8v6M16 11h6"/>',
+  "user-minus":'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 11h6"/>',
+  key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M14 9l2 2"/>', unlock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-1"/>',
+  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', package:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>', folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  task:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12l2 2 4-4"/>', mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  approve:'<path d="M12 22c5.5 0 10-4.5 10-10S17.5 2 12 2 2 6.5 2 12s4.5 10 10 10z"/><path d="M8 12l3 3 5-6"/>', ad:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+};
+const icon = (n, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${ICONS[n] || ICONS.package}</svg>`;
+function hydrateIcons(root = document){ root.querySelectorAll("svg[data-i]").forEach(s => { s.outerHTML = icon(s.dataset.i); }); }
+const GRADS = [["#ff5f8f","#7c5cff"],["#7c5cff","#3ad1ff"],["#22d3a6","#3ad1ff"],["#ffc53d","#ff7a59"],["#a855f7","#ec4899"],["#3ad1ff","#2563eb"]];
+function avatar(name, size){ const n = String(name || "?"); let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const [a, b] = GRADS[h % GRADS.length]; const ini = n.split(/[ .]/).filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  return `<div class="avatar" style="background:linear-gradient(135deg,${a},${b});${size ? `width:${size}px;height:${size}px` : ""}">${esc(ini)}</div>`; }
+const ago = ts => { const s = Date.now() / 1000 - ts; if (s < 60) return "just now"; if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`; return `${Math.floor(s / 86400)}d ago`; };
+const dur = s => { const a = Math.abs(s); const v = a < 3600 ? `${Math.floor(a / 60)}m` : a < 86400 ? `${Math.floor(a / 3600)}h ${Math.floor(a % 3600 / 60)}m` : `${Math.floor(a / 86400)}d ${Math.floor(a % 86400 / 3600)}h`; return s < 0 ? `-${v}` : v; };
+async function api(path, opts = {}){ if (opts.body && typeof opts.body !== "string"){ opts.body = JSON.stringify(opts.body); opts.headers = {"content-type":"application/json"}; }
+  const r = await fetch(path, opts); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || r.statusText); return j; }
+function toast(msg, err){ const d = document.createElement("div"); d.className = "toast" + (err ? " err" : ""); d.innerHTML = (err ? icon("alert", 'width="16"') : icon("check", 'width="16" style="color:var(--mint)"')) + esc(msg);
+  $("#toasts").appendChild(d); setTimeout(() => d.remove(), 4000); }
+function modal(html){ $("#dlg").innerHTML = html; $("#modal").classList.add("show"); }
+function closeModal(){ $("#modal").classList.remove("show"); }
+$("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+function countUp(el, to, suffix = "", dec = 0){ const t0 = performance.now(), from = 0;
+  const f = t => { const p = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - p, 3); el.textContent = (from + (to - from) * e).toFixed(dec) + suffix; if (p < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f); }
+const priPill = p => `<span class="pri p${p}"><i></i>P${p}</span>`;
+function slaRing(t){ const s = t.sla, done = t.state === "resolved" || t.state === "closed" || t.state === "cancelled";
+  const pct = Math.min(1, s.pct), col = s.breached ? "#ff4d6d" : pct > .75 ? "#ffc53d" : "#22d3a6", C = 2 * Math.PI * 12;
+  const label = done ? (s.breached ? "missed" : "met") : s.paused ? "paused" : s.breached ? `${dur(-s.remaining)} over` : `${dur(s.remaining)} left`;
+  return `<div class="sla"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3.5"/>
+    <circle cx="15" cy="15" r="12" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(C * pct).toFixed(1)} ${C}" style="filter:drop-shadow(0 0 4px ${col})"/></svg>
+    <span style="color:${s.breached ? "var(--red)" : pct > .75 && !done ? "var(--amber)" : "var(--dim)"}">${label}</span></div>`; }
+const stateChip = s => `<span class="chip ${{new:"info",in_progress:"vio",on_hold:"warn",resolved:"ok",closed:"ok",cancelled:""}[s] || ""} state">${s.replace("_", " ")}</span>`;
+
+// ------------------------------------------------------------------ router
+const S = {view:"overview", meta:null, selected:null, ou:null, q:""};
+const views = {overview, queue, automations, directory, devices, hygiene};
+document.querySelectorAll(".nav-item").forEach(n => n.onclick = () => go(n.dataset.v));
+function go(v){ S.view = v; location.hash = v; document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("on", n.dataset.v === v)); render(true); }
+async function render(fresh){ try{ await views[S.view](fresh); hydrateIcons($("#main")); }catch(e){ console.error(e); } }
+function header(title, sub, extra = ""){ return `<div class="top"><div><h1>${title}</h1><div class="sub">${sub}</div></div>${extra}<div class="live"><i></i>LIVE</div></div>`; }
+
+// ------------------------------------------------------------------ overview
+async function overview(fresh){
+  const [st, runs, tickets] = await Promise.all([api("/api/stats"), api("/api/runs?limit=6"), api("/api/tickets?state=open")]);
+  const hour = new Date().getHours(), greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const zt = st.automation.runs ? Math.round(100 * st.automation.zero_touch / st.automation.runs) : 0;
+  const max = Math.max(...st.by_day.map(d => d.count), 1);
+  const cats = st.by_category.slice(0, 6), total = cats.reduce((a, c) => a + c[1], 0) || 1;
+  const COL = ["#7c5cff","#3ad1ff","#ff5f8f","#22d3a6","#ffc53d","#ff8a3d"];
+  let off = 0; const C = 2 * Math.PI * 52;
+  const arcs = cats.map((c, i) => { const len = C * c[1] / total; const a = `<circle cx="70" cy="70" r="52" fill="none" stroke="${COL[i]}" stroke-width="16" stroke-dasharray="${len - 2} ${C}" stroke-dashoffset="${-off}" style="animation:dash${i} 1s ${i * .08}s both"/>`; off += len; return a; }).join("");
+  const urgent = tickets.filter(t => t.kind !== "task").slice(0, 5);
+  $("#main").innerHTML = header(`${greet}, <em>Nadia</em>`, `${st.open} open tickets · ${st.breaching} breaching SLA · ${st.pending_approvals} approvals in flight`) + `
+  <div class="grid kpis">
+    ${kpi("Open tickets", st.open, "", `${st.unassigned} unassigned · ${st.at_risk} at risk`, "inbox", "linear-gradient(135deg,#7c5cff,#3ad1ff)")}
+    ${kpi("SLA met (14 days)", st.sla_met_pct, "%", `MTTR ${st.mttr_hours} h for incidents`, "clock", "linear-gradient(135deg,#22d3a6,#3ad1ff)", 1)}
+    ${kpi("Zero-touch requests", zt, "%", `${st.automation.zero_touch} of ${st.automation.runs} fulfilled with no human task`, "zap", "linear-gradient(135deg,#ff5f8f,#7c5cff)")}
+    ${kpi("Breaching now", st.breaching, "", st.breaching ? "needs attention" : "all within target", "alert", st.breaching ? "linear-gradient(135deg,#ff4d6d,#ff8a3d)" : "linear-gradient(135deg,#22d3a6,#3ad1ff)")}
+  </div>
+  <div class="grid row2" style="margin-top:16px">
+    <div class="card fade-in"><h3>Ticket volume · last 14 days <span class="r">${st.by_day.reduce((a, d) => a + d.count, 0)} total</span></h3>
+      <div class="bars">${st.by_day.map((d, i) => `<div class="bar ${i === st.by_day.length - 1 ? "today" : ""}" title="${d.day}: ${d.count}"><i style="height:${Math.max(4, 100 * d.count / max)}%;animation-delay:${i * 40}ms"></i><span>${d.day.slice(8)}</span></div>`).join("")}</div></div>
+    <div class="card fade-in" style="animation-delay:.08s"><h3>By category</h3><div class="donut-wrap">
+      <svg width="140" height="140" viewBox="0 0 140 140" style="transform:rotate(-90deg);flex:none"><circle cx="70" cy="70" r="52" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="16"/>${arcs}</svg>
+      <div class="legend">${cats.map((c, i) => `<div><i style="background:${COL[i]}"></i>${esc(c[0])}<b>${c[1]}</b></div>`).join("")}</div></div></div>
+  </div>
+  <div class="grid row2" style="margin-top:16px">
+    <div class="card fade-in" style="animation-delay:.12s"><h3>Needs attention <span class="r"><a class="btn sm ghost" onclick="go('queue')">Open queue →</a></span></h3>
+      <table>${urgent.map(t => `<tr class="click" onclick="openTicket('${t.number}')"><td>${priPill(t.priority)}</td><td><b>${esc(t.title)}</b><div class="num">${t.number} · ${esc(t.assignment_group)}</div></td><td>${slaRing(t)}</td></tr>`).join("")}</table></div>
+    <div class="card fade-in" style="animation-delay:.16s"><h3>Automation activity <span class="r"><a class="btn sm ghost" onclick="go('automations')">All runs →</a></span></h3>
+      ${runs.map(r => miniRun(r)).join("") || '<div class="empty">No workflow runs yet</div>'}</div>
+  </div>`;
+  if (fresh) document.querySelectorAll(".kpi .v").forEach(el => countUp(el, +el.dataset.to, el.dataset.suf, +el.dataset.dec));
+  else document.querySelectorAll(".kpi .v").forEach(el => el.textContent = (+el.dataset.to).toFixed(+el.dataset.dec) + el.dataset.suf);
+  setBadges(st);
+}
+function kpi(label, v, suf, d, ic, grad, dec = 0){
+  return `<div class="card kpi fade-in" style="--accent:${grad}"><div class="ic" style="background:${grad}">${icon(ic)}</div><div class="l">${label}</div>
+    <div class="v" data-to="${v}" data-suf="${suf}" data-dec="${dec}">${(+v).toFixed(dec)}${suf}</div><div class="d">${d}</div></div>`; }
+function miniRun(r){
+  const done = r.steps.filter(s => s.state === "done" || s.state === "skipped").length;
+  const col = {completed:"var(--mint)", waiting:"var(--amber)", running:"var(--cyan)", failed:"var(--red)", rejected:"var(--red)"}[r.state];
+  return `<div style="display:flex;align-items:center;gap:11px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer" onclick="openTicket('${r.ticket}')">
+    <div class="run-ic" style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,${r.color[0]},${r.color[1]})">${icon(r.icon, 'style="width:16px;height:16px"')}</div>
+    <div style="flex:1;min-width:0"><b style="font-size:13px">${esc(r.workflow_name)}</b> <span class="num">${r.ticket}</span>
+      <div class="slabar" style="margin:5px 0 0;height:5px"><i style="width:${100 * done / r.steps.length}%;background:${col}"></i></div></div>
+    <span class="chip" style="color:${col}">${r.state}</span></div>`; }
+function setBadges(st){ $("#b-queue").textContent = st.open || ""; $("#b-queue").style.display = st.open ? "" : "none";
+  $("#b-auto").textContent = st.pending_approvals || ""; $("#b-auto").style.display = st.pending_approvals ? "" : "none"; }
+
+// ------------------------------------------------------------------ queue
+async function queue(){
+  const filter = S.qfilter || "open";
+  const tickets = await api(`/api/tickets?state=${filter === "mine" ? "open" : filter}`);
+  let rows = tickets; if (filter === "mine") rows = rows.filter(t => t.assignee === ME);
+  if (S.q) rows = rows.filter(t => (t.title + t.number + (t.requester || "") + t.category).toLowerCase().includes(S.q.toLowerCase()));
+  const tabs = [["open","All open"],["mine","Assigned to me"],["resolved","Resolved"],["all","Everything"]];
+  $("#main").innerHTML = header("Ticket queue", "Sorted by priority, then time left on the SLA clock",
+    `<div class="search">${icon("search", 'width="16" style="color:var(--faint)"')}<input id="qs" placeholder="Search tickets…" value="${esc(S.q)}"></div>`) + `
+    <div style="display:flex;gap:8px;margin-bottom:8px">${tabs.map(([k, l]) => `<button class="btn sm ${filter === k ? "primary" : ""}" onclick="S.qfilter='${k}';render()">${l}</button>`).join("")}
+      <button class="btn sm" style="margin-left:auto" onclick="newIncidentDlg()">${icon("inbox")} Log a call</button></div>
+    <table><thead><tr><th>Priority</th><th>Ticket</th><th>Requester</th><th>Group / assignee</th><th>SLA</th><th>State</th></tr></thead><tbody>
+    ${rows.map((t, i) => `<tr class="click fade-in ${S.selected === t.number ? "sel" : ""}" style="animation-delay:${Math.min(i, 12) * 25}ms" onclick="openTicket('${t.number}')">
+      <td>${priPill(t.priority)}</td><td><b>${esc(t.title)}</b><div class="num">${t.number} · ${esc(t.category)} · ${t.kind}</div></td>
+      <td><div class="who">${avatar(t.requester_name || t.requester)}<div>${esc(t.requester_name || t.requester || "—")}<small>${esc(t.channel)}</small></div></div></td>
+      <td>${esc(t.assignment_group)}<div class="num">${t.assignee ? esc(t.assignee) : '<span style="color:var(--amber)">unassigned</span>'}</div></td>
+      <td>${slaRing(t)}</td><td>${stateChip(t.state)}</td></tr>`).join("")}</tbody></table>
+    ${rows.length ? "" : '<div class="empty">Nothing here. Enjoy the quiet.</div>'}`;
+  const qs = $("#qs"); qs.oninput = () => { S.q = qs.value; clearTimeout(S.qt); S.qt = setTimeout(() => { render().then(() => { const n = $("#qs"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 200); };
+}
+function newIncidentDlg(){
+  modal(`<h3>Log a call</h3><p style="color:var(--dim);margin-top:0">Beacon triages automatically: category, team and priority are picked from the description.</p>
+    <label>Caller (username)</label><input class="in" id="ni-r" value="kandersen" style="margin:5px 0 10px">
+    <label>Summary</label><input class="in" id="ni-t" placeholder="e.g. Can't connect to VPN from site" style="margin:5px 0 10px">
+    <div id="ni-tri" style="min-height:26px;margin-bottom:10px"></div>
+    <div class="actions" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" id="ni-go">Create incident</button></div>`);
+  const upd = async () => { const v = $("#ni-t").value.trim(); if (v.length < 4) return; const t = await api(`/api/triage?title=${encodeURIComponent(v)}`);
+    $("#ni-tri").innerHTML = `<span class="chip vio">${esc(t.category)}</span> <span class="chip info">${esc(t.assignment_group)}</span> ${priPill(t.priority)}`; };
+  $("#ni-t").oninput = () => { clearTimeout(S.nt); S.nt = setTimeout(upd, 250); };
+  $("#ni-go").onclick = async () => { try{ const t = await api("/api/tickets", {method:"POST", body:{title:$("#ni-t").value, requester:$("#ni-r").value, channel:"phone"}});
+    closeModal(); toast(`${t.number} created · ${t.category}`); openTicket(t.number); render(); }catch(e){ toast(e.message, true); } };
+}
+
+// ------------------------------------------------------------------ ticket drawer
+async function openTicket(n){
+  S.selected = n; const t = await api(`/api/tickets/${n}`); let acct = null;
+  if (t.requester && t.kind === "incident" && /account|password|lock|access/i.test(t.category + t.title)) { try{ acct = await api(`/api/directory/users/${t.requester}`); }catch(e){} }
+  const s = t.sla, pct = Math.min(100, s.pct * 100), col = s.breached ? "var(--red)" : s.pct > .75 ? "var(--amber)" : "var(--mint)";
+  const open = ["new","in_progress","on_hold"].includes(t.state);
+  $("#dcontent").innerHTML = `<div class="hd">${priPill(t.priority)} ${stateChip(t.state)} <span class="num" style="margin-left:6px">${t.number}</span>
+      <h2>${esc(t.title)}</h2><div style="color:var(--dim)">${esc(t.description || "")}</div>
+      <div class="meta"><div><small>Requester</small>${esc(t.requester_name || t.requester || "—")}</div><div><small>Category</small>${esc(t.category)}</div>
+        <div><small>Group</small>${esc(t.assignment_group)}</div><div><small>Assignee</small>${esc(t.assignee || "Unassigned")}</div>
+        <div><small>Impact × urgency</small>${t.impact} × ${t.urgency} → P${t.priority} ${t.priority_name}</div><div><small>Opened</small>${ago(t.created_at)} via ${esc(t.channel)}</div></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--dim)"><span>Resolution SLA</span><span style="color:${col}">${slaRing(t).match(/<span[^>]*>(.*)<\/span><\/div>$/)[1]}</span></div>
+      <div class="slabar"><i style="width:${pct}%;background:${col};box-shadow:0 0 12px ${col}"></i></div></div>
+    <div class="bd">
+      ${open ? `<div class="actions">${t.assignee !== ME ? `<button class="btn" onclick="upd('${n}',{assignee:'${ME}'})">${icon("check")} Assign to me</button>` : ""}
+        ${t.state !== "on_hold" ? `<button class="btn" onclick="upd('${n}',{state:'on_hold'})">${icon("pause")} On hold</button>` : `<button class="btn" onclick="upd('${n}',{state:'in_progress'})">Resume</button>`}
+        <button class="btn mint" onclick="resolveDlg('${n}')">${icon("check")} Resolve</button></div>` : ""}
+      ${acct ? acctCard(acct, n) : ""}
+      ${t.kb && t.kb.length ? `<h4 style="margin:16px 0 8px;color:var(--dim);font-size:12px;letter-spacing:.06em">SUGGESTED KNOWLEDGE</h4>${t.kb.map(k => `<div class="kb"><b>${k.id} · ${esc(k.title)}</b><p>${esc(k.summary)}</p></div>`).join("")}` : ""}
+      ${t.run ? `<h4 style="margin:16px 0 4px;color:var(--dim);font-size:12px;letter-spacing:.06em">WORKFLOW</h4>${pipeline(t.run)}` : ""}
+      ${t.children && t.children.length ? `<h4 style="margin:16px 0 8px;color:var(--dim);font-size:12px;letter-spacing:.06em">TASKS</h4>${t.children.map(c => `<div class="finding" style="cursor:pointer" onclick="openTicket('${c.number}')">${icon("task", 'width="18"')}<div style="flex:1"><b>${esc(c.title)}</b><div class="num">${c.number} · ${esc(c.assignment_group)}</div></div>${stateChip(c.state)}</div>`).join("")}` : ""}
+      ${t.parent ? `<div class="finding" style="cursor:pointer" onclick="openTicket('${t.parent}')">${icon("zap", 'width="18"')}<div>Part of request <b>${t.parent}</b></div></div>` : ""}
+      ${t.resolution ? `<div class="acct" style="border-color:rgba(34,211,166,.35)"><b style="color:var(--mint)">Resolution</b><div>${esc(t.resolution)}</div></div>` : ""}
+      <h4 style="margin:18px 0 10px;color:var(--dim);font-size:12px;letter-spacing:.06em">TIMELINE</h4>
+      <div class="timeline">${t.events.slice().reverse().map(e => `<div class="ev k-${e.kind}"><small>${esc(e.actor)} · ${ago(e.ts)}${e.kind === "work_note" ? " · internal note" : ""}</small><div class="t">${esc(e.text)}</div></div>`).join("")}</div>
+      ${open ? `<textarea id="cm" rows="2" placeholder="Add a comment or internal note…" style="margin-top:6px"></textarea>
+      <div class="actions"><button class="btn primary sm" onclick="comment('${n}',false)">Reply to requester</button><button class="btn sm" onclick="comment('${n}',true)">Internal note</button></div>` : ""}
+    </div>`;
+  $("#drawer").classList.add("open");
+  document.querySelectorAll("tr.click").forEach(r => r.classList.toggle("sel", r.getAttribute("onclick")?.includes(n)));
+}
+function acctCard(u, ticket){
+  return `<div class="acct"><div class="who">${avatar(u.display_name, 40)}<div><b>${esc(u.display_name)}</b> <span class="num">${esc(u.sam)}</span><small>${esc(u.title || "")} · ${esc(u.department || "")}</small></div></div>
+    <div class="actions" style="margin-bottom:0">${u.locked ? '<span class="chip bad">🔒 Locked out</span>' : '<span class="chip ok">Not locked</span>'}
+      ${u.enabled ? "" : '<span class="chip bad">Disabled</span>'} ${u.must_change_password ? '<span class="chip warn">Must change password</span>' : ""}
+      <span class="chip">${u.bad_password_count} bad attempts</span></div>
+    <div class="actions">${u.locked ? `<button class="btn mint sm" onclick="adAct('${u.sam}','unlock','${ticket}')">${icon("unlock")} Unlock in AD</button>` : ""}
+      <button class="btn sm" onclick="adAct('${u.sam}','reset-password','${ticket}')">${icon("key")} Reset password</button></div></div>`; }
+async function adAct(sam, action, ticket){
+  try{ const r = await api(`/api/directory/users/${sam}/${action}?actor=${ME}${ticket ? `&ticket=${ticket}` : ""}`, {method:"POST"});
+    if (r.temporary_password) modal(`<h3>Temporary password for ${esc(sam)}</h3><p style="color:var(--dim)">Read it to the verified caller once. They must change it at next sign-in. It is not stored anywhere.</p><div class="secret">${esc(r.temporary_password)}</div><div class="actions" style="justify-content:flex-end"><button class="btn primary" onclick="closeModal()">Done</button></div>`);
+    else toast(`${action.replace("-", " ")}: ${sam}`);
+    if (ticket) openTicket(ticket); else openUser(sam); render(); }catch(e){ toast(e.message, true); } }
+async function upd(n, body){ try{ await api(`/api/tickets/${n}`, {method:"PATCH", body:{actor:ME, ...body}}); openTicket(n); render(); }catch(e){ toast(e.message, true); } }
+function resolveDlg(n){ modal(`<h3>Resolve ${n}</h3><textarea id="rs" rows="3" placeholder="What fixed it?">Resolved remotely; user confirmed working.</textarea>
+  <div class="actions" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn mint" onclick="closeModal();upd('${n}',{state:'resolved',resolution:$('#rs').value})">Resolve</button></div>`); }
+async function comment(n, internal){ const t = $("#cm").value.trim(); if (!t) return; await api(`/api/tickets/${n}/comments`, {method:"POST", body:{actor:ME, text:t, internal}}); openTicket(n); }
+function closeDrawer(){ $("#drawer").classList.remove("open"); S.selected = null; document.querySelectorAll("tr.sel").forEach(r => r.classList.remove("sel")); }
+
+// ------------------------------------------------------------------ automations
+const STEP_IC = {approval:"approve", task:"task", notify:"mail"};
+function pipeline(r){
+  const pend = r.approvals.find(a => a.state === "pending");
+  return `<div class="pipe">${r.steps.map(s => {
+      const ic = s.state === "done" ? "check" : s.state === "failed" || s.state === "rejected" ? "x" : s.state === "skipped" ? "skip" : s.state === "waiting" ? (s.type === "approval" ? "clock" : "task") : (STEP_IC[s.type] || "ad");
+      return `<div class="node ${s.state}" title="${esc(s.type)}"><div class="dot">${icon(ic)}</div><div class="nm">${esc(s.name)}</div><div class="dt">${esc(s.detail || (s.type.startsWith("ad.") ? "Active Directory" : s.type))}</div></div>`; }).join("")}</div>
+    ${pend ? `<div class="appr">${avatar(pend.approver)}<div style="flex:1"><b>Waiting for ${esc(pend.approver)}</b><div style="color:var(--dim);font-size:12.5px">${esc(pend.summary)}</div></div>
+      <button class="btn mint sm" onclick="decide(${pend.id},'${pend.approver}',true)">Approve as ${esc(pend.approver)}</button><button class="btn danger sm" onclick="decide(${pend.id},'${pend.approver}',false)">Reject</button></div>` : ""}
+    ${r.error ? `<div class="appr" style="background:rgba(255,77,109,.1);border-color:rgba(255,77,109,.35)">${icon("alert", 'width="18" style="color:var(--red)"')}<div>${esc(r.error)}<div style="color:var(--dim);font-size:12px">Routed to the Service Desk for manual handling.</div></div></div>` : ""}`; }
+async function decide(id, approver, approve){ try{ await api(`/api/approvals/${id}`, {method:"POST", body:{approver, approve, comment: approve ? "Approved from Beacon" : "Rejected from Beacon"}});
+  toast(approve ? "Approved: workflow continues" : "Rejected"); render(); if (S.selected) openTicket(S.selected); }catch(e){ toast(e.message, true); } }
+async function automations(){
+  const [runs, cat] = await Promise.all([api("/api/runs?limit=25"), api("/api/catalog")]);
+  $("#main").innerHTML = header("Automations", "Catalog requests run as low-code workflows against Active Directory, step by step") + `
+    <div class="grid" style="grid-template-columns:repeat(6,1fr);margin-bottom:18px">${cat.map(w => `<div class="card fade-in" style="padding:14px">
+      <div class="run-ic" style="background:linear-gradient(135deg,${w.color[0]},${w.color[1]});width:34px;height:34px">${icon(w.icon, 'style="width:17px;height:17px"')}</div>
+      <b style="display:block;margin-top:9px;font-size:13px">${esc(w.name)}</b><span style="color:var(--faint);font-size:12px">${w.steps.length} steps · ${w.steps.filter(s => s.type.startsWith("ad.")).length} in AD</span></div>`).join("")}</div>
+    ${runs.map((r, i) => `<div class="card run fade-in" style="animation-delay:${Math.min(i, 8) * 50}ms"><div class="run-hd">
+        <div class="run-ic" style="background:linear-gradient(135deg,${r.color[0]},${r.color[1]})">${icon(r.icon)}</div>
+        <div style="flex:1"><b>${esc(r.workflow_name)}</b> <span class="num" style="cursor:pointer" onclick="openTicket('${r.ticket}')">${r.ticket} ↗</span><small>Requested by ${esc(r.requester)} · ${ago(r.created_at)}</small></div>
+        <span class="chip ${{completed:"ok",waiting:"warn",running:"info",failed:"bad",rejected:"bad"}[r.state]}">${r.state}</span></div>${pipeline(r)}</div>`).join("") || '<div class="empty">No runs yet. Request something from the employee portal.</div>'}`;
+}
+
+// ------------------------------------------------------------------ directory
+async function directory(){
+  const [tree, users] = await Promise.all([api("/api/directory/tree"), api(`/api/directory/users?q=${encodeURIComponent(S.dq || "")}`)]);
+  const shown = S.ou ? users.filter(u => u.ou === S.ou) : users;
+  $("#main").innerHTML = header("Directory", `Active Directory · prairieridge.lan · ${users.length} accounts in OU=Prairie Ridge`,
+    `<div class="search">${icon("search", 'width="16" style="color:var(--faint)"')}<input id="ds" placeholder="Search people, titles, departments…" value="${esc(S.dq || "")}"></div>`) + `
+    <div class="dir"><div class="card" style="padding:12px;align-self:start"><div class="ou ${S.ou ? "" : "on"}" onclick="S.ou=null;render()">${icon("folder")}Prairie Ridge<b>${users.length}</b></div>
+      ${tree.map(o => `<div class="ou ${S.ou === o.dn ? "on" : ""}" style="padding-left:${10 + o.depth * 16}px" onclick="S.ou='${esc(o.dn)}';render()">${icon("folder")}${esc(o.name)}<b>${o.users || ""}</b></div>`).join("")}</div>
+    <div class="people">${shown.map((u, i) => `<div class="card person fade-in" style="animation-delay:${Math.min(i, 16) * 20}ms" onclick="openUser('${u.sam}')">
+      <div style="display:flex;justify-content:space-between">${avatar(u.display_name)}<span class="num">${esc(u.sam)}</span></div>
+      <div class="nm">${esc(u.display_name)}</div><div class="tt">${esc(u.title || "")}</div>
+      <div class="flags">${u.locked ? '<span class="chip bad">Locked</span>' : ""}${u.enabled ? "" : '<span class="chip bad">Disabled</span>'}${u.must_change_password ? '<span class="chip warn">New password</span>' : ""}${u.password_never_expires ? '<span class="chip warn">Pwd never expires</span>' : ""}<span class="chip">${u.groups.length} groups</span></div></div>`).join("")}</div></div>`;
+  const ds = $("#ds"); ds.oninput = () => { S.dq = ds.value; clearTimeout(S.dt); S.dt = setTimeout(() => render().then(() => { const n = $("#ds"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }), 250); };
+}
+async function openUser(sam){
+  const u = await api(`/api/directory/users/${sam}`);
+  $("#dcontent").innerHTML = `<div class="hd"><div class="who">${avatar(u.display_name, 54)}<div><h2 style="margin:0">${esc(u.display_name)}</h2><div style="color:var(--dim)">${esc(u.title || "")} · ${esc(u.department || "")}</div></div></div>
+      <div class="meta"><div><small>Username</small>${esc(u.sam)}</div><div><small>Manager</small>${esc(u.manager || "—")}</div><div><small>Email</small>${esc(u.mail || "—")}</div><div><small>Created</small>${u.created ? ago(Date.parse(u.created) / 1000) : "—"}</div>
+      <div style="grid-column:1/3"><small>Distinguished name</small><span class="num">${esc(u.dn)}</span></div></div></div>
+    <div class="bd">${acctCard(u, "")}
+      <div class="actions">${u.enabled ? `<button class="btn danger sm" onclick="adAct('${u.sam}','disable','')">Disable account</button>` : `<button class="btn mint sm" onclick="adAct('${u.sam}','enable','')">Enable account</button>`}</div>
+      <h4 style="margin:14px 0 8px;color:var(--dim);font-size:12px;letter-spacing:.06em">GROUP MEMBERSHIP (${u.groups.length})</h4>
+      <div class="groups">${u.groups.map(g => `<span class="chip ${g.startsWith("APP") ? "vio" : g.startsWith("FS") ? "info" : g.startsWith("MFA") ? "ok" : ""}">${esc(g)}</span>`).join("") || '<span style="color:var(--faint)">none</span>'}</div>
+      ${u.description ? `<div class="acct">${esc(u.description)}</div>` : ""}
+      <h4 style="margin:16px 0 8px;color:var(--dim);font-size:12px;letter-spacing:.06em">DEVICES</h4>${u.devices.map(d => deviceRow(d)).join("") || '<span style="color:var(--faint)">none</span>'}
+      <h4 style="margin:16px 0 8px;color:var(--dim);font-size:12px;letter-spacing:.06em">RECENT TICKETS</h4>${u.tickets.map(t => `<div class="finding" style="cursor:pointer" onclick="openTicket('${t.number}')">${priPill(t.priority)}<div style="flex:1">${esc(t.title)}<div class="num">${t.number} · ${ago(t.created_at)}</div></div>${stateChip(t.state)}</div>`).join("") || '<span style="color:var(--faint)">none</span>'}
+    </div>`;
+  $("#drawer").classList.add("open");
+}
+
+// ------------------------------------------------------------------ devices
+function deviceRow(d){ return `<div class="finding">${icon("monitor", 'width="20" style="color:var(--violet)"')}<div style="flex:1"><b>${esc(d.hostname)}</b> <span class="num">${esc(d.model || "")}</span>
+  <div style="font-size:12px;color:var(--dim)">${esc(d.os || "")} ${esc(d.os_version || "")} · ${d.ram_gb || "?"} GB RAM · ${d.disk_free_gb ?? "?"}/${d.disk_total_gb ?? "?"} GB free</div>
+  ${d.issues.map(i => `<span class="chip bad" style="margin:5px 5px 0 0">${esc(i)}</span>`).join("")}</div>${d.compliant ? '<span class="chip ok">Compliant</span>' : ""}</div>`; }
+async function devices(){
+  const list = await api("/api/assets"); const ok = list.filter(d => d.compliant).length, pct = list.length ? Math.round(100 * ok / list.length) : 100;
+  const issues = {}; list.forEach(d => d.issues.forEach(i => { const k = i.replace(/\d+ days/, "N days"); issues[k] = (issues[k] || 0) + 1; }));
+  const C = 2 * Math.PI * 60;
+  $("#main").innerHTML = header("Devices", "Inventory reported by the PowerShell agent (Get-EndpointInventory.ps1)") + `
+    <div class="grid" style="grid-template-columns:320px 1fr;margin-bottom:16px"><div class="card fade-in" style="display:flex;align-items:center;gap:18px">
+      <svg width="150" height="150" viewBox="0 0 150 150" style="transform:rotate(-90deg)"><circle cx="75" cy="75" r="60" fill="none" stroke="rgba(255,77,109,.25)" stroke-width="14"/>
+      <circle cx="75" cy="75" r="60" fill="none" stroke="url(#gg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C * pct / 100} ${C}" style="animation:grow 1s"/>
+      <defs><linearGradient id="gg"><stop offset="0" stop-color="#22d3a6"/><stop offset="1" stop-color="#3ad1ff"/></linearGradient></defs></svg>
+      <div><div style="font-size:38px;font-weight:800">${pct}%</div><div style="color:var(--dim)">compliant</div><div class="num">${ok} of ${list.length} devices</div></div></div>
+    <div class="card fade-in"><h3>Top compliance issues</h3>${Object.entries(issues).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div style="display:flex;align-items:center;gap:10px;margin:8px 0"><span style="width:280px">${esc(k)}</span>
+      <div class="slabar" style="flex:1;margin:0"><i style="width:${100 * v / list.length}%;background:linear-gradient(90deg,#ff5f8f,#ff8a3d)"></i></div><b class="num">${v}</b></div>`).join("") || '<div class="empty">No issues 🎉</div>'}</div></div>
+    <table><thead><tr><th>Device</th><th>Assigned to</th><th>OS</th><th>Disk</th><th>Last seen</th><th>Status</th></tr></thead><tbody>
+    ${list.map(d => `<tr class="fade-in"><td><b>${esc(d.hostname)}</b><div class="num">${esc(d.model || "")} · ${esc(d.serial || "")}</div></td><td>${esc(d.assigned_to || "—")}</td>
+      <td>${esc(d.os || "")}<div class="num">${esc(d.os_version || "")}</div></td>
+      <td><div class="slabar" style="width:110px"><i style="width:${d.disk_total_gb ? 100 - 100 * d.disk_free_gb / d.disk_total_gb : 0}%;background:${d.disk_free_gb / d.disk_total_gb < .1 ? "var(--red)" : "var(--violet)"}"></i></div><span class="num">${d.disk_free_gb} GB free</span></td>
+      <td class="num">${ago(d.last_seen)}${d.source === "agent" ? ' <span class="chip info">agent</span>' : ""}</td>
+      <td>${d.compliant ? '<span class="chip ok">Compliant</span>' : d.issues.map(i => `<span class="chip bad" style="margin:2px">${esc(i)}</span>`).join("")}</td></tr>`).join("")}</tbody></table>`;
+}
+
+// ------------------------------------------------------------------ hygiene
+async function hygiene(){
+  const r = await api("/api/directory/health"); const T = r.totals;
+  const sev = {high: r.findings.filter(f => f.severity === "high").length, medium: r.findings.filter(f => f.severity === "medium").length};
+  $("#b-hyg").textContent = sev.high + sev.medium || "";
+  $("#main").innerHTML = header("AD hygiene", "Live checks against the directory: leavers with access, lockouts, risky password settings, stale accounts") + `
+    <div class="grid kpis">${kpi("Accounts", T.users, "", `${T.enabled} enabled · ${T.disabled} disabled`, "users", "linear-gradient(135deg,#7c5cff,#3ad1ff)")}
+      ${kpi("High findings", sev.high, "", "disabled accounts that kept access", "alert", "linear-gradient(135deg,#ff4d6d,#ff8a3d)")}
+      ${kpi("Locked out now", T.locked, "", "auto-unlock after 15 min", "lock", "linear-gradient(135deg,#ffc53d,#ff7a59)")}
+      ${kpi("Pending first sign-in", T.must_change_password, "", "temporary passwords issued", "key", "linear-gradient(135deg,#22d3a6,#3ad1ff)")}</div>
+    <div class="grid row2" style="margin-top:16px"><div class="card fade-in"><h3>Findings <span class="r">${r.findings.length}</span></h3>
+      ${r.findings.map(f => `<div class="finding"><span class="sev ${f.severity}"></span><div style="flex:1"><b>${esc(f.check)}</b> · <span style="cursor:pointer;color:var(--cyan)" onclick="openUser('${f.user}')">${esc(f.user)}</span><div style="color:var(--dim);font-size:12.5px">${esc(f.detail)}</div></div><span class="chip ${f.severity === "high" ? "bad" : f.severity === "medium" ? "warn" : "info"}">${f.severity}</span></div>`).join("")}</div>
+      <div class="card fade-in"><h3>Privileged groups</h3>${Object.entries(r.privileged).map(([g, m]) => `<div style="margin-bottom:12px"><b>${esc(g)}</b> <span class="num">${m.length} members</span><div class="groups" style="margin-top:6px">${m.map(x => `<span class="chip vio">${esc(x)}</span>`).join("") || '<span style="color:var(--faint)">empty</span>'}</div></div>`).join("")}
+      <p style="color:var(--dim);font-size:12.5px">Beacon runs as <b>svc-beacon</b>, delegated to OU=Prairie Ridge only. It can't change these groups, and the tests prove it.</p></div></div>`;
+  document.querySelectorAll(".kpi .v").forEach(el => countUp(el, +el.dataset.to, el.dataset.suf, +el.dataset.dec));
+}
+
+// ------------------------------------------------------------------ live updates
+function live(){ const es = new EventSource("/api/stream"); let first = true;
+  es.onmessage = () => { if (first){ first = false; return; } clearTimeout(S.lt); S.lt = setTimeout(() => { if (S.view !== "directory" && S.view !== "hygiene") render(false); if (S.selected && $("#drawer").classList.contains("open") && /^(INC|REQ|TASK)/.test(S.selected)) openTicket(S.selected); }, 150); }; }
+api("/api/meta").then(m => { S.meta = m; });
+hydrateIcons();
+{ const h = location.hash.slice(1); go(h in views ? h : "overview"); }
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h in views && h !== S.view) go(h); });
+api("/api/directory/health").then(r => { const n = r.findings.filter(f => f.severity !== "low").length; $("#b-hyg").textContent = n || ""; }).catch(() => {});
+live();
+</script>
+</body>
+</html>

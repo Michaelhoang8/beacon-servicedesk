@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon · IT Help</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%237c5cff'/%3E%3Cpath d='M16 7l5 18h-10z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#16132e;--dim:#6b6890;--faint:#a3a0c4;--line:#e8e6f7;--violet:#7c5cff;--cyan:#16b6e8;--pink:#ff5f8f;--mint:#11b98c;--amber:#f0a500;--red:#e8365a;
+  --grad:linear-gradient(120deg,#ff5f8f,#7c5cff 45%,#3ad1ff);--sans:"Inter","Segoe UI",system-ui,-apple-system,"DejaVu Sans",sans-serif;--mono:"JetBrains Mono",Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box} body{margin:0;font:15px/1.5 var(--sans);color:var(--ink);background:#f6f5ff;min-height:100vh}
+button{font:inherit}
+.hero{position:relative;overflow:hidden;padding:26px 0 110px;background:radial-gradient(ellipse 60% 90% at 15% 0%,#8a6bff 0%,transparent 60%),radial-gradient(ellipse 50% 80% at 90% 10%,#ff6f9c 0%,transparent 60%),radial-gradient(ellipse 60% 70% at 60% 110%,#3ad1ff 0%,transparent 60%),#2b1f6b;color:#fff}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(rgba(255,255,255,.18) 1px,transparent 1px) 0 0/22px 22px;mask-image:linear-gradient(transparent,#000 40%,transparent)}
+.hero .blob{position:absolute;width:380px;height:380px;border-radius:50%;filter:blur(60px);opacity:.5;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(120px,60px) scale(1.2)}}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px;position:relative;z-index:1}
+.bar{display:flex;align-items:center;gap:12px}
+.mark{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.18);display:grid;place-items:center;backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.3)}
+.bar b{font-size:19px} .bar small{opacity:.75;display:block;font-size:11.5px;letter-spacing:.06em}
+.as{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:6px 8px 6px 12px;border-radius:99px;backdrop-filter:blur(10px);font-size:13px}
+.as select{background:transparent;border:0;color:#fff;font:600 13px var(--sans);outline:0;cursor:pointer}
+.as select option{color:var(--ink)}
+.avatar{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:750;font-size:12px;flex:none}
+h1{font-size:44px;letter-spacing:-.035em;margin:56px 0 6px;font-weight:800}
+.lead{opacity:.85;font-size:17px;margin:0}
+.ask{margin-top:26px;display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:8px 8px 8px 20px;box-shadow:0 20px 60px rgba(30,10,90,.35);max-width:720px}
+.ask input{border:0;outline:0;font:500 17px var(--sans);flex:1;color:var(--ink)}
+.ask button{background:var(--grad);color:#fff;border:0;border-radius:13px;padding:12px 20px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(124,92,255,.4)}
+.preview{margin-top:12px;max-width:720px;min-height:20px;display:flex;flex-wrap:wrap;gap:8px}
+.preview .kbp{background:rgba(255,255,255,.95);color:var(--ink);border-radius:14px;padding:10px 14px;font-size:13.5px;flex:1 1 300px;animation:up .3s;box-shadow:0 8px 30px rgba(30,10,90,.25)}
+.preview .kbp b{display:block}
+.preview .tri{color:#fff;font-size:13px;opacity:.95;width:100%}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:650;background:rgba(255,255,255,.2);margin-right:4px}
+main.wrap{margin-top:-74px}
+.section{margin-bottom:34px}
+.section:first-child h2{color:#fff;text-shadow:0 2px 12px rgba(30,10,90,.4)}
+.section h2{font-size:20px;letter-spacing:-.02em;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cat{background:#fff;border-radius:20px;padding:20px;border:1px solid var(--line);cursor:pointer;transition:.25s cubic-bezier(.2,.9,.2,1);position:relative;overflow:hidden;animation:up .5s both}
+.cat:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(60,40,160,.14);border-color:transparent}
+.cat::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,var(--c1),var(--c2));opacity:0;transition:.25s}
+.cat:hover::before{opacity:.06}
+.cat .ic{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 10px 24px -6px var(--c1)}
+.cat .ic svg{width:23px;height:23px;color:#fff}
+.cat b{display:block;font-size:16px;margin-top:14px} .cat p{margin:4px 0 0;color:var(--dim);font-size:13.5px}
+.cat .go{position:absolute;right:18px;top:20px;color:var(--faint);transition:.2s} .cat:hover .go{color:var(--violet);transform:translateX(3px)}
+.cat .badge{position:absolute;right:16px;bottom:16px;font-size:11px;font-weight:700;color:var(--mint);background:#e2f8f1;padding:2px 8px;border-radius:99px}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+.two{display:grid;grid-template-columns:1.5fr 1fr;gap:22px}
+.req{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:12px;animation:up .4s both}
+.req-hd{display:flex;align-items:center;gap:10px}
+.req-hd .num{font:600 12px var(--mono);color:var(--faint)}
+.status{margin-left:auto;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+.status.done{background:#e2f8f1;color:var(--mint)} .status.wait{background:#fff4d6;color:#b07800} .status.run{background:#e3f6fd;color:var(--cyan)} .status.bad{background:#ffe3e9;color:var(--red)}
+.track{display:flex;margin-top:14px}
+.st{flex:1;position:relative;text-align:center;font-size:11.5px;color:var(--faint)}
+.st i{display:grid;place-items:center;margin:0 auto 6px;width:24px;height:24px;border-radius:50%;background:#efedfb;border:2px solid #e0ddf6;position:relative;z-index:1;color:#fff;font-style:normal;font-size:12px;font-weight:800;transition:.3s}
+.st:not(:last-child)::after{content:"";position:absolute;top:11px;left:50%;right:-50%;height:3px;background:#efedfb}
+.st.done{color:var(--ink)} .st.done i{background:var(--mint);border-color:var(--mint);box-shadow:0 4px 12px rgba(17,185,140,.35)}
+.st.done:not(:last-child)::after,.st.skipped:not(:last-child)::after{background:var(--mint)}
+.st.running i{border-color:var(--cyan);background:#fff;animation:ring 1s infinite} .st.running{color:var(--cyan)}
+.st.waiting i{border-color:var(--amber);background:#fff4d6;color:var(--amber)} .st.waiting{color:#b07800;font-weight:650}
+.st.failed i,.st.rejected i{background:var(--red);border-color:var(--red)} .st.skipped{opacity:.45}
+@keyframes ring{50%{box-shadow:0 0 0 6px rgba(22,182,232,.2)}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
+.ap{border:1px solid #ffe2a8;background:#fffaf0;border-radius:14px;padding:12px 14px;margin-bottom:10px;animation:up .4s both}
+.ap b{display:block} .ap p{margin:2px 0 10px;color:var(--dim);font-size:13.5px}
+.btn{cursor:pointer;border:1px solid var(--line);background:#fff;padding:9px 15px;border-radius:12px;font-weight:650;font-size:14px;transition:.15s}
+.btn:hover{border-color:var(--violet)}
+.btn.primary{background:var(--grad);color:#fff;border:0;box-shadow:0 8px 20px rgba(124,92,255,.35)}
+.btn.ok{background:var(--mint);color:#fff;border:0} .btn.no{color:var(--red)}
+.modal{position:fixed;inset:0;background:rgba(22,19,46,.45);backdrop-filter:blur(5px);display:none;place-items:center;z-index:30}
+.modal.show{display:grid}
+.dlg{width:520px;max-height:90vh;overflow:auto;background:#fff;border-radius:22px;box-shadow:0 30px 90px rgba(20,10,70,.4);animation:up .25s}
+.dlg .top{padding:22px 24px;color:#fff;border-radius:22px 22px 0 0;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.dlg .top h3{margin:8px 0 2px;font-size:21px} .dlg .top p{margin:0;opacity:.9;font-size:14px}
+.dlg form{padding:20px 24px}
+.dlg label{display:block;font-weight:650;font-size:13px;margin:12px 0 5px}
+.dlg input:not([type=checkbox]),.dlg select,.dlg textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;outline:none;background:#fbfaff}
+.dlg input:focus,.dlg select:focus,.dlg textarea:focus{border-color:var(--violet);background:#fff}
+.dlg .row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.flow{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--dim)}
+.flow span{background:#f1effc;padding:3px 9px;border-radius:99px}
+.secret{font:700 20px var(--mono);text-align:center;padding:14px;border-radius:14px;background:#f1effc;border:2px dashed var(--violet);margin:10px 0}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:600;box-shadow:0 14px 40px rgba(0,0,0,.3);z-index:40;animation:up .3s}
+.empty{color:var(--faint);padding:20px;text-align:center}
+footer{text-align:center;color:var(--faint);font-size:12.5px;padding:30px}
+</style>
+</head>
+<body>
+<div class="hero"><div class="blob" style="background:#ff5f8f;left:-100px;top:-120px"></div><div class="blob" style="background:#3ad1ff;right:-80px;top:40px;animation-duration:23s"></div>
+  <div class="wrap">
+    <div class="bar"><div class="mark"><svg width="15" height="17" viewBox="0 0 16 18"><path d="M8 0l6 18H2z" fill="#fff"/></svg></div><div><b>IT Help</b><small>PRAIRIE RIDGE ENGINEERING</small></div>
+      <div class="as"><span style="opacity:.8">Signed in as</span><select id="who"></select><div class="avatar" id="who-av"></div></div></div>
+    <h1 id="hello">Hi there 👋</h1>
+    <p class="lead">Ask a question, request something, or tell us what's broken.</p>
+    <div class="ask"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a3a0c4" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="q" placeholder="Describe your problem, e.g. “I'm locked out”" autocomplete="off"><button id="report">Report a problem</button></div>
+    <div class="preview" id="preview"></div>
+  </div></div>
+<main class="wrap">
+  <div class="section"><h2>Request something</h2><div class="cards" id="cards"></div></div>
+  <div class="two">
+    <div class="section"><h2>My requests</h2><div id="mine"></div></div>
+    <div class="section"><h2>Waiting for my approval</h2><div class="panel" id="approvals"></div></div>
+  </div>
+</main>
+<footer>Beacon self-service · requests run as automated workflows against Active Directory</footer>
+<div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ICONS = {"user-plus":'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M19 8v6M16 11h6"/>',
+  "user-minus":'<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 11h6"/>',
+  key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M17 6l3 3M14 9l2 2"/>', unlock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-1"/>',
+  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', package:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'};
+const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ICONS.package}</svg>`;
+const GR = [["#ff5f8f","#7c5cff"],["#7c5cff","#3ad1ff"],["#22d3a6","#3ad1ff"],["#ffc53d","#ff7a59"],["#a855f7","#ec4899"]];
+function avatar(n){ let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; const [a, b] = GR[h % GR.length];
+  return `<div class="avatar" style="background:linear-gradient(135deg,${a},${b})">${esc(n.split(" ").map(w => w[0]).join("").slice(0, 2))}</div>`; }
+async function api(p, o = {}){ if (o.body){ o.body = JSON.stringify(o.body); o.headers = {"content-type":"application/json"}; }
+  const r = await fetch(p, o); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || r.statusText); return j; }
+function toast(m){ const d = document.createElement("div"); d.className = "toast"; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
+function closeModal(){ $("#modal").classList.remove("show"); }
+$("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+
+const P = {me: null, users: [], meta: null};
+function readMe(){ try{ return localStorage.getItem("beacon.as"); }catch(e){ return null; } }
+function saveMe(v){ try{ localStorage.setItem("beacon.as", v); }catch(e){} }
+
+async function boot(){
+  [P.meta, P.users] = await Promise.all([api("/api/meta"), api("/api/directory/users")]);
+  P.users = P.users.filter(u => u.enabled && !u.ou.includes("Service Accounts"));
+  const want = new URLSearchParams(location.search).get("as") || readMe() || "kandersen";
+  P.me = P.users.find(u => u.sam === want) || P.users[0];
+  $("#who").innerHTML = P.users.map(u => `<option value="${u.sam}" ${u.sam === P.me.sam ? "selected" : ""}>${esc(u.display_name)}</option>`).join("");
+  $("#who").onchange = e => { P.me = P.users.find(u => u.sam === e.target.value); saveMe(P.me.sam); paintMe(); refresh(); };
+  paintMe();
+  $("#cards").innerHTML = P.meta.catalog.map((w, i) => `<div class="cat" style="--c1:${w.color[0]};--c2:${w.color[1]};animation-delay:${i * 60}ms" onclick="openItem('${w.id}')">
+    <div class="ic">${icon(w.icon)}</div><span class="go">→</span><b>${esc(w.name)}</b><p>${esc(w.description)}</p>
+    ${w.steps.some(s => s.type === "approval" || s.type === "task") ? "" : '<span class="badge">⚡ instant</span>'}</div>`).join("");
+  refresh(); live();
+}
+function paintMe(){ $("#hello").textContent = `Hi ${P.me.first || P.me.display_name.split(" ")[0]} 👋`; $("#who-av").outerHTML = avatar(P.me.display_name).replace('class="avatar"', 'class="avatar" id="who-av"'); }
+
+// ---------------------------------------------------------------- ask / report
+let tq;
+$("#q").oninput = () => { clearTimeout(tq); tq = setTimeout(preview, 250); };
+async function preview(){ const v = $("#q").value.trim(); if (v.length < 4){ $("#preview").innerHTML = ""; return; }
+  const t = await api(`/api/triage?title=${encodeURIComponent(v)}`);
+  const unlock = /lock/i.test(v) && P.me.locked;
+  $("#preview").innerHTML = `<div class="tri">We'd route this to <span class="tag">${esc(t.assignment_group)}</span> as <span class="tag">${esc(t.category)}</span>. These might fix it right now:</div>
+    ${unlock ? `<div class="kbp" style="border:2px solid var(--mint)"><b>⚡ Your account is locked. Unlock it now.</b>No ticket needed. <button class="btn ok" style="margin-top:8px;padding:6px 12px" onclick="order('unlock',{})">Unlock my account</button></div>` : ""}
+    ${t.kb.map(k => `<div class="kbp"><b>${esc(k.title)}</b>${esc(k.summary)}</div>`).join("")}`; }
+$("#report").onclick = async () => { const v = $("#q").value.trim(); if (v.length < 4){ $("#q").focus(); return; }
+  const t = await api("/api/tickets", {method:"POST", body:{title:v, requester:P.me.sam, channel:"portal"}});
+  $("#q").value = ""; $("#preview").innerHTML = ""; toast(`${t.number} logged. ${t.assignment_group} has it (P${t.priority}).`); refresh(); };
+
+// ---------------------------------------------------------------- catalog
+function openItem(id){
+  const w = P.meta.catalog.find(x => x.id === id);
+  const field = f => { const req = f.required ? "required" : "";
+    switch (f.type){
+      case "department": return `<select name="${f.name}" ${req}>${P.meta.departments.map(d => `<option>${d}</option>`).join("")}</select>`;
+      case "user": return `<select name="${f.name}" ${req}>${P.users.map(u => `<option value="${u.sam}" ${u.sam === P.me.sam ? "selected" : ""}>${esc(u.display_name)} · ${esc(u.title || "")}</option>`).join("")}</select>`;
+      case "group": return `<select name="${f.name}" ${req}>${Object.entries(P.meta.groups).filter(([g]) => !g.startsWith("GG-") && g !== "MFA-Enforced").map(([g, d]) => `<option value="${g}">${g}: ${esc(d)}</option>`).join("")}</select>`;
+      case "select": return `<select name="${f.name}" ${req}>${f.options.map(o => `<option>${esc(o)}</option>`).join("")}</select>`;
+      case "date": return `<input type="date" name="${f.name}" ${req} value="${new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)}">`;
+      case "checkbox": return `<input type="checkbox" name="${f.name}" ${f.default ? "checked" : ""}>`;
+      case "textarea": return `<textarea name="${f.name}" rows="3" ${req}></textarea>`;
+      default: return `<input name="${f.name}" ${req}>`; } };
+  $("#dlg").style.setProperty("--c1", w.color[0]); $("#dlg").style.setProperty("--c2", w.color[1]);
+  $("#dlg").innerHTML = `<div class="top"><div style="width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.2);display:grid;place-items:center">${icon(w.icon).replace("<svg", '<svg width="22" height="22"')}</div>
+      <h3>${esc(w.name)}</h3><p>${esc(w.description)}</p></div>
+    <form id="f">${w.form.map(f => `<label>${esc(f.label)}</label>${field(f)}`).join("") || `<p style="margin:0">This runs for <b>${esc(P.me.display_name)}</b> (${esc(P.me.sam)}).</p>`}
+      <div class="flow">What happens: ${w.steps.map(s => `<span>${esc(s.name)}</span>`).join("→")}</div>
+      <div class="row"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Submit request</button></div></form>`;
+  $("#modal").classList.add("show");
+  $("#f").onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target), inputs = {};
+    w.form.forEach(f => { inputs[f.name] = f.type === "checkbox" ? fd.has(f.name) : fd.get(f.name); }); order(id, inputs); };
+}
+async function order(id, inputs){
+  try{ const r = await api(`/api/catalog/${id}`, {method:"POST", body:{requester:P.me.sam, inputs}}); closeModal(); $("#preview").innerHTML = "";
+    toast(`${r.ticket} submitted. Watch it run below.`); P.watch = r.run; refresh(); }catch(e){ alert(e.message); } }
+
+// ---------------------------------------------------------------- my requests + approvals
+const CLS = {completed:"done", waiting:"wait", running:"run", failed:"bad", rejected:"bad"};
+const LABEL = {completed:"Done", waiting:"Waiting", running:"In progress", failed:"Needs IT", rejected:"Declined"};
+async function refresh(){
+  const [runs, incs, aps] = await Promise.all([api(`/api/runs?requester=${P.me.sam}&limit=6`), api(`/api/tickets?state=all&kind=incident&requester=${P.me.sam}&limit=4`),
+                                              api(`/api/approvals?approver=${P.me.sam}`)]);
+  $("#mine").innerHTML = runs.map((r, i) => `<div class="req" style="animation-delay:${i * 50}ms"><div class="req-hd"><div style="width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,${r.color[0]},${r.color[1]})">${icon(r.icon).replace("<svg", '<svg width="17" height="17"')}</div>
+      <div><b>${esc(r.workflow_name)}</b> <span class="num">${r.ticket}</span></div><span class="status ${CLS[r.state]}">${LABEL[r.state]}</span></div>
+      <div class="track">${r.steps.map(s => `<div class="st ${s.state}"><i>${s.state === "done" ? "✓" : s.state === "failed" || s.state === "rejected" ? "!" : s.state === "waiting" ? "…" : ""}</i>${esc(s.name)}</div>`).join("")}</div>
+      ${r.state === "completed" && ["password", "onboard"].includes(r.workflow) && !r.revealed ? `<div style="margin-top:12px"><button class="btn" onclick="reveal(${r.id})">🔑 Show temporary password (once)</button></div>` : ""}</div>`).join("")
+    + incs.map(t => `<div class="req"><div class="req-hd"><b>${esc(t.title)}</b> <span class="num">${t.number}</span><span class="status ${["resolved","closed"].includes(t.state) ? "done" : "run"}">${t.state.replace("_", " ")}</span></div>
+      <div style="color:var(--dim);font-size:13px;margin-top:4px">${esc(t.assignment_group)} · ${t.assignee ? `${esc(t.assignee)} is on it` : "waiting to be picked up"}</div></div>`).join("")
+    || '<div class="req empty">Nothing yet. Request something above.</div>';
+  $("#approvals").innerHTML = aps.map(a => `<div class="ap"><b>${esc(a.title)}</b><p>${esc(a.summary)}</p>
+      <button class="btn ok" onclick="decide(${a.id},true)">Approve</button> <button class="btn no" onclick="decide(${a.id},false)">Decline</button></div>`).join("")
+    || '<div class="empty">You\'re all caught up ✨</div>';
+}
+async function decide(id, ok){ await api(`/api/approvals/${id}`, {method:"POST", body:{approver:P.me.sam, approve:ok}}); toast(ok ? "Approved" : "Declined"); refresh(); }
+async function reveal(id){ const r = await api(`/api/runs/${id}/secret?requester=${P.me.sam}`);
+  $("#dlg").style.setProperty("--c1", "#a855f7"); $("#dlg").style.setProperty("--c2", "#ec4899");
+  $("#dlg").innerHTML = `<div class="top"><h3>Temporary password</h3><p>Shown once and not stored. You'll choose your own at next sign-in.</p></div><form onsubmit="event.preventDefault();closeModal()">
+    ${r.secrets.length ? r.secrets.map(s => `<label>${esc(s.user)}</label><div class="secret">${esc(s.password)}</div>`).join("") : "<p>This password was already shown. Request a new reset if you need one.</p>"}
+    <div class="row"><button class="btn primary">Got it</button></div></form>`; $("#modal").classList.add("show"); }
+function live(){ const es = new EventSource("/api/stream"); es.onmessage = () => { clearTimeout(P.t); P.t = setTimeout(refresh, 150); }; }
+boot();
+</script>
+</body>
+</html>
