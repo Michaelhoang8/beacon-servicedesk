@@ -14,8 +14,9 @@ BASE="DC=prairieridge,DC=lan"
 : "${SVC_PASSWORD:?set SVC_PASSWORD}"
 H="-H $AD_DIR/private/sam.ldb"
 
-if [ ! -f "$AD_DIR/etc/smb.conf" ]; then
-  mkdir -p "$AD_DIR"
+if [ ! -f "$AD_DIR/.provisioned" ]; then
+  # start clean if an earlier attempt died half-way
+  mkdir -p "$AD_DIR" && find "$AD_DIR" -mindepth 1 -delete
   $SAMBA_TOOL domain provision --targetdir="$AD_DIR" --realm="$REALM" --domain=PRAIRIE \
     --server-role=dc --dns-backend=NONE --use-rfc2307 --host-name=dc01 \
     --adminpass="$ADMIN_PASSWORD" --option="interfaces=${AD_INTERFACES:-lo}" --option="bind interfaces only=yes" >/dev/null
@@ -35,6 +36,7 @@ if [ ! -f "$AD_DIR/etc/smb.conf" ]; then
   sid=$($SAMBA_TOOL user show svc-beacon --attributes=objectSid $H | awk '/^objectSid/{print $2}')
   # shellcheck disable=SC2086
   $SAMBA_TOOL dsacl set $H --objectdn="OU=Prairie Ridge,$BASE" --sddl="(A;CI;GA;;;$sid)" >/dev/null
+  touch "$AD_DIR/.provisioned"
   echo "provisioned $REALM in $AD_DIR"
 fi
 

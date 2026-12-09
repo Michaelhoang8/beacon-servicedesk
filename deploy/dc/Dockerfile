@@ -1,7 +1,7 @@
 # Lab Active Directory domain controller (Samba AD DC) for prairieridge.lan.
 FROM ubuntu:24.04
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      samba samba-dsdb-modules samba-vfs-modules winbind krb5-user ldb-tools \
+      samba samba-ad-provision samba-dsdb-modules samba-vfs-modules winbind krb5-user ldb-tools \
  && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && rm -f /etc/samba/smb.conf
 COPY setup-dc.sh /usr/local/bin/setup-dc.sh
 ENV AD_DIR=/var/lib/beacon-ad AD_INTERFACES="lo eth0"
