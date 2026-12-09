@@ -6,6 +6,8 @@ services:
     build: deploy/dc
     hostname: dc01
     restart: unless-stopped
+    # Samba stores the sysvol NT ACLs in security.* extended attributes, which need this capability in a container.
+    cap_add: [SYS_ADMIN]
     environment:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Lab-Admin-Passw0rd!}
       SVC_PASSWORD: ${SVC_PASSWORD:-Lab-Svc-Beacon-2026!}
