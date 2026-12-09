@@ -1,0 +1,129 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ADMIN_PASSWORD: CI-Admin-Passw0rd!
+  SVC_PASSWORD: CI-Svc-Beacon-2026!
+
+jobs:
+  lint:
+    name: Lint (ruff, shellcheck, PSScriptAnalyzer)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install ruff && ruff check src tests && ruff format --check src tests
+      - run: shellcheck scripts/*.sh deploy/dc/*.sh
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $issues = Invoke-ScriptAnalyzer -Path powershell -Recurse -Severity Error, Warning -ExcludeRule PSUseShouldProcessForStateChangingFunctions
+          $issues | Format-Table -AutoSize | Out-String -Width 200
+          if ($issues | Where-Object Severity -eq 'Error') { exit 1 }
+
+  test:
+    name: Tests against a real Samba Active Directory DC + PostgreSQL
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 2s --health-retries 20
+    env:
+      AD_BIND_PASSWORD: CI-Svc-Beacon-2026!
+      TEST_DATABASE_URL: postgresql://postgres:ci@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - name: Provision the prairieridge.lan domain (Samba AD DC)
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y samba samba-dsdb-modules samba-vfs-modules winbind ldb-tools
+          sudo systemctl stop samba-ad-dc smbd nmbd winbind 2>/dev/null || true
+          sudo rm -f /etc/samba/smb.conf
+          sudo -E AD_DIR=/tmp/beacon-ad RUN=0 deploy/dc/setup-dc.sh
+          sudo samba -s /tmp/beacon-ad/etc/smb.conf
+          for _ in $(seq 30); do (exec 3<>/dev/tcp/127.0.0.1/636) 2>/dev/null && break; sleep 1; done
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: pytest -v
+      - name: Start Beacon for the PowerShell tests
+        run: |
+          export DATABASE_URL=sqlite:///$RUNNER_TEMP/beacon.db BEACON_API_KEY=ci-key PORT=8000
+          beacon-seed directory
+          nohup beacon > "$RUNNER_TEMP/beacon.log" 2>&1 &
+          for _ in $(seq 30); do curl -sf localhost:8000/healthz && break; sleep 1; done
+      - name: Pester (PowerShell module, unit + live)
+        shell: pwsh
+        env:
+          BEACON_URL: http://localhost:8000
+          BEACON_API_KEY: ci-key
+        run: |
+          if (-not (Get-Module -ListAvailable Pester | Where-Object Version -ge '5.5')) { Install-Module Pester -MinimumVersion 5.5 -Force -Scope CurrentUser -SkipPublisherCheck }
+          Import-Module Pester -MinimumVersion 5.5
+          $cfg = New-PesterConfiguration
+          $cfg.Run.Path = 'powershell/Beacon/Tests'
+          $cfg.Run.Exit = $true
+          $cfg.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $cfg
+      - if: failure()
+        run: cat "$RUNNER_TEMP/beacon.log" || true
+
+  compose:
+    name: Docker Compose (DC + PostgreSQL + Beacon containers)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose up --build -d
+      - name: Wait for Beacon with a seeded directory
+        run: |
+          for _ in $(seq 90); do
+            if curl -sf localhost:8000/api/directory/users | jq -e 'length > 20' >/dev/null; then echo ready; exit 0; fi
+            sleep 3
+          done
+          docker compose logs; exit 1
+      - name: Self-service unlock against the containerised domain controller
+        run: |
+          set -e
+          curl -sf localhost:8000/api/directory/users/kandersen | jq -e '.locked'
+          t=$(curl -sf -X POST localhost:8000/api/catalog/unlock -H 'x-api-key: lab-api-key' -H 'content-type: application/json' \
+                -d '{"requester":"kandersen","inputs":{}}' | jq -r .ticket)
+          for _ in $(seq 30); do
+            [ "$(curl -sf "localhost:8000/api/tickets/$t" | jq -r .state)" = resolved ] && break; sleep 1
+          done
+          curl -sf "localhost:8000/api/tickets/$t" | jq -e '.state == "resolved" and .automated'
+          curl -sf localhost:8000/api/directory/users/kandersen | jq -e '.locked == false'
+      - if: always()
+        run: docker compose down -v
+
+  image-scan:
+    name: Container image scan (Trivy)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t beacon:scan .
+      - run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 image \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 beacon:scan
+      - run: docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 config --ignorefile /src/.trivyignore --severity HIGH,CRITICAL --exit-code 1 /src

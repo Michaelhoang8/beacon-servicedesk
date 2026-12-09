@@ -1,0 +1,44 @@
+# Whole lab: AD domain controller + PostgreSQL + Beacon. Console http://localhost:8000  Portal http://localhost:8000/portal
+name: beacon
+
+services:
+  dc:
+    build: deploy/dc
+    hostname: dc01
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Lab-Admin-Passw0rd!}
+      SVC_PASSWORD: ${SVC_PASSWORD:-Lab-Svc-Beacon-2026!}
+    volumes:
+      - addata:/var/lib/beacon-ad
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: beacon
+      POSTGRES_DB: beacon
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 30
+
+  beacon:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      dc: {condition: service_healthy}
+      db: {condition: service_healthy}
+    environment:
+      AD_HOST: dc
+      AD_BIND_USER: svc-beacon
+      AD_BIND_PASSWORD: ${SVC_PASSWORD:-Lab-Svc-Beacon-2026!}
+      DATABASE_URL: postgresql://postgres:beacon@db:5432/beacon
+      BEACON_API_KEY: ${BEACON_API_KEY:-lab-api-key}
+    ports: ["8000:8000"]
+
+volumes:
+  addata:
+  pgdata:

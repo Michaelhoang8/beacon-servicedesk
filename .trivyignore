@@ -1,0 +1,3 @@
+# deploy/dc/Dockerfile: a Samba AD domain controller must run as root (binds 88/389/636, manages its own users and ACLs).
+# The application image (./Dockerfile) runs as an unprivileged user.
+AVD-DS-0002

@@ -27,14 +27,15 @@ h1{font-size:44px;letter-spacing:-.035em;margin:56px 0 6px;font-weight:800}
 .ask{margin-top:26px;display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:8px 8px 8px 20px;box-shadow:0 20px 60px rgba(30,10,90,.35);max-width:720px}
 .ask input{border:0;outline:0;font:500 17px var(--sans);flex:1;color:var(--ink)}
 .ask button{background:var(--grad);color:#fff;border:0;border-radius:13px;padding:12px 20px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(124,92,255,.4)}
-.preview{margin-top:12px;max-width:720px;min-height:20px;display:flex;flex-wrap:wrap;gap:8px}
+.preview{position:fixed;z-index:20;display:flex;flex-wrap:wrap;gap:8px;padding:14px;border-radius:18px;background:rgba(43,31,107,.82);backdrop-filter:blur(14px);box-shadow:0 24px 60px rgba(30,10,90,.35)}
+.preview:empty{display:none}
 .preview .kbp{background:rgba(255,255,255,.95);color:var(--ink);border-radius:14px;padding:10px 14px;font-size:13.5px;flex:1 1 300px;animation:up .3s;box-shadow:0 8px 30px rgba(30,10,90,.25)}
 .preview .kbp b{display:block}
 .preview .tri{color:#fff;font-size:13px;opacity:.95;width:100%}
 .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:650;background:rgba(255,255,255,.2);margin-right:4px}
 main.wrap{margin-top:-74px}
 .section{margin-bottom:34px}
-.section:first-child h2{color:#fff;text-shadow:0 2px 12px rgba(30,10,90,.4)}
+#catalog h2{color:#fff;text-shadow:0 2px 12px rgba(30,10,90,.4)}
 .section h2{font-size:20px;letter-spacing:-.02em;margin:0 0 14px;display:flex;align-items:center;gap:10px}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .cat{background:#fff;border-radius:20px;padding:20px;border:1px solid var(--line);cursor:pointer;transition:.25s cubic-bezier(.2,.9,.2,1);position:relative;overflow:hidden;animation:up .5s both}
@@ -97,16 +98,16 @@ footer{text-align:center;color:var(--faint);font-size:12.5px;padding:30px}
     <p class="lead">Ask a question, request something, or tell us what's broken.</p>
     <div class="ask"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a3a0c4" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
       <input id="q" placeholder="Describe your problem, e.g. “I'm locked out”" autocomplete="off"><button id="report">Report a problem</button></div>
-    <div class="preview" id="preview"></div>
   </div></div>
 <main class="wrap">
-  <div class="section"><h2>Request something</h2><div class="cards" id="cards"></div></div>
+  <div class="section" id="catalog"><h2>Request something</h2><div class="cards" id="cards"></div></div>
   <div class="two">
     <div class="section"><h2>My requests</h2><div id="mine"></div></div>
     <div class="section"><h2>Waiting for my approval</h2><div class="panel" id="approvals"></div></div>
   </div>
 </main>
 <footer>Beacon self-service · requests run as automated workflows against Active Directory</footer>
+<div class="preview" id="preview"></div>
 <div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
 
 <script>
@@ -154,7 +155,10 @@ async function preview(){ const v = $("#q").value.trim(); if (v.length < 4){ $("
   const unlock = /lock/i.test(v) && P.me.locked;
   $("#preview").innerHTML = `<div class="tri">We'd route this to <span class="tag">${esc(t.assignment_group)}</span> as <span class="tag">${esc(t.category)}</span>. These might fix it right now:</div>
     ${unlock ? `<div class="kbp" style="border:2px solid var(--mint)"><b>⚡ Your account is locked. Unlock it now.</b>No ticket needed. <button class="btn ok" style="margin-top:8px;padding:6px 12px" onclick="order('unlock',{})">Unlock my account</button></div>` : ""}
-    ${t.kb.map(k => `<div class="kbp"><b>${esc(k.title)}</b>${esc(k.summary)}</div>`).join("")}`; }
+    ${t.kb.map(k => `<div class="kbp"><b>${esc(k.title)}</b>${esc(k.summary)}</div>`).join("")}`; place(); }
+function place(){ const r = $(".ask").getBoundingClientRect(), pv = $("#preview");
+  Object.assign(pv.style, {top: `${r.bottom + 12}px`, left: `${r.left}px`, width: `${r.width}px`}); }
+addEventListener("resize", place); addEventListener("scroll", () => { if ($("#preview").innerHTML) place(); });
 $("#report").onclick = async () => { const v = $("#q").value.trim(); if (v.length < 4){ $("#q").focus(); return; }
   const t = await api("/api/tickets", {method:"POST", body:{title:v, requester:P.me.sam, channel:"portal"}});
   $("#q").value = ""; $("#preview").innerHTML = ""; toast(`${t.number} logged. ${t.assignment_group} has it (P${t.priority}).`); refresh(); };
