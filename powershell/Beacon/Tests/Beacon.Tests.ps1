@@ -52,7 +52,7 @@ Describe 'Invoke-BeaconOnboarding (mocked API)' {
             $Method -eq 'POST' -and $Uri -eq 'http://beacon.test/api/catalog/onboard' -and $Headers['X-Api-Key'] -eq 'k'
         }
         Should -Invoke -ModuleName Beacon Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
-            $b = $Body | ConvertFrom-Json
+            $Body -and ($b = $Body | ConvertFrom-Json) -and
             $b.inputs.last_name -eq 'Delgado' -and $b.inputs.needs_laptop -eq $false -and $b.inputs.start_date -eq '2027-01-25'
         }
     }
@@ -85,7 +85,13 @@ Describe 'Live against a running Beacon' -Skip:(-not $env:BEACON_URL) {
     It 'bulk-onboards a CSV into approval-gated requests' {
         $out = Invoke-BeaconOnboarding -Path (Join-Path $examples 'new-hires.csv') -RequestedBy bcastillo
         $out.Count | Should -Be 3
-        $pending = Get-BeaconApproval | Where-Object Ticket -in $out.Ticket
+        # the workflow engine runs in the background; give it a moment to reach the approval step
+        $deadline = (Get-Date).AddSeconds(20)
+        do {
+            $pending = @(Get-BeaconApproval | Where-Object Ticket -in $out.Ticket)
+            if ($pending.Count -ge 3) { break }
+            Start-Sleep -Milliseconds 500
+        } while ((Get-Date) -lt $deadline)
         $pending.Count | Should -Be 3
         ($pending | Where-Object Approver -eq 'dpatel').Ticket | Should -Be ($out | Where-Object Name -eq 'Rosa Delgado').Ticket
     }

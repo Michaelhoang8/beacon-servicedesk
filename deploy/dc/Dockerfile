@@ -7,5 +7,5 @@ COPY setup-dc.sh /usr/local/bin/setup-dc.sh
 ENV AD_DIR=/var/lib/beacon-ad AD_INTERFACES="lo eth0"
 VOLUME /var/lib/beacon-ad
 EXPOSE 389 636 88
-HEALTHCHECK --interval=5s --timeout=3s --retries=40 CMD bash -c '</dev/tcp/127.0.0.1/636' || exit 1
+HEALTHCHECK --interval=5s --timeout=3s --start-period=120s --retries=40 CMD bash -c '</dev/tcp/127.0.0.1/636' || exit 1
 CMD ["/usr/local/bin/setup-dc.sh"]

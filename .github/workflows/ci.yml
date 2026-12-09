@@ -71,7 +71,7 @@ jobs:
       - name: Start Beacon for the PowerShell tests
         run: |
           export DATABASE_URL=sqlite:///$RUNNER_TEMP/beacon.db BEACON_API_KEY=ci-key PORT=8000
-          beacon-seed directory
+          beacon-seed demo
           nohup beacon > "$RUNNER_TEMP/beacon.log" 2>&1 &
           for _ in $(seq 30); do curl -sf localhost:8000/healthz && break; sleep 1; done
       - name: Pester (PowerShell module, unit + live)
@@ -95,7 +95,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - run: docker compose up --build -d
+      - run: docker compose up --build -d || (docker compose logs dc; exit 1)
       - name: Wait for Beacon with a seeded directory
         run: |
           for _ in $(seq 90); do
