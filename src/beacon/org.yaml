@@ -1,0 +1,66 @@
+# Prairie Ridge Engineering: a fictional 30-person Calgary engineering firm used as the lab tenant.
+company: Prairie Ridge Engineering
+groups:
+  GG-Engineering: All engineering staff
+  GG-Field-Operations: Field technicians and supervisors
+  GG-Finance: Finance and accounting
+  GG-IT: IT department
+  GG-Human-Resources: People and culture
+  GG-All-Staff: Everyone (intranet, all-staff Teams)
+  VPN-Users: Remote access VPN
+  APP-AutoCAD: AutoCAD licence
+  APP-Bluebeam: Bluebeam Revu licence
+  APP-SAP: SAP finance module
+  APP-ArcGIS: ArcGIS Pro licence
+  FS-Projects-RW: \\fs01\projects read/write
+  FS-Finance-RW: \\fs01\finance read/write
+  FS-HR-RW: \\fs01\hr read/write
+  IT-Helpdesk-Operators: Delegated helpdesk (reset passwords, unlock)
+  MFA-Enforced: Conditional access - MFA required
+
+# Role-based access: what every new hire in a department gets on day one.
+role_groups:
+  Engineering: [GG-All-Staff, GG-Engineering, APP-AutoCAD, APP-Bluebeam, FS-Projects-RW, VPN-Users, MFA-Enforced]
+  Field Operations: [GG-All-Staff, GG-Field-Operations, APP-ArcGIS, FS-Projects-RW, VPN-Users, MFA-Enforced]
+  Finance: [GG-All-Staff, GG-Finance, APP-SAP, FS-Finance-RW, MFA-Enforced]
+  IT: [GG-All-Staff, GG-IT, IT-Helpdesk-Operators, VPN-Users, MFA-Enforced]
+  Human Resources: [GG-All-Staff, GG-Human-Resources, FS-HR-RW, MFA-Enforced]
+
+# Which groups need an owner's approval when someone requests access.
+group_owners:
+  APP-SAP: dpatel
+  FS-Finance-RW: dpatel
+  FS-HR-RW: aokafor
+  APP-ArcGIS: rcardinal
+  APP-AutoCAD: mlindqvist
+  APP-Bluebeam: mlindqvist
+  VPN-Users: jnakamura
+  IT-Helpdesk-Operators: jnakamura
+
+people:
+  - [Margaret, Lindqvist, Engineering, Director of Engineering, null]
+  - [Tomas, Reyes, Engineering, Senior Mechanical Engineer, mlindqvist]
+  - [Priya, Sharma, Engineering, Process Engineer, mlindqvist]
+  - [Owen, Fairbanks, Engineering, Electrical Engineer, mlindqvist]
+  - [Hana, Yoshida, Engineering, Drafting Technologist, treyes]
+  - [Lucas, Bergeron, Engineering, EIT - Mechanical, treyes]
+  - [Ines, Moreau, Engineering, Project Engineer, mlindqvist]
+  - [Robert, Cardinal, Field Operations, Field Operations Manager, null]
+  - [Jessie, Whitehorse, Field Operations, Field Supervisor, rcardinal]
+  - [Darnell, Brooks, Field Operations, Instrumentation Technician, jwhitehorse]
+  - [Kai, Andersen, Field Operations, Field Technician, jwhitehorse]
+  - [Mateo, Silva, Field Operations, Field Technician, jwhitehorse]
+  - [Grace, Lam, Field Operations, Survey Technician, rcardinal]
+  - [Devika, Patel, Finance, Controller, null]
+  - [Samuel, Osei, Finance, Senior Accountant, dpatel]
+  - [Chloe, Tremblay, Finance, Accounts Payable Clerk, dpatel]
+  - [Jun, Nakamura, IT, IT Manager, null]
+  - [Alex, Kowalski, IT, Systems Administrator, jnakamura]
+  - [Nadia, Haddad, IT, Service Desk Analyst, jnakamura]
+  - [Adaeze, Okafor, Human Resources, HR Manager, null]
+  - [Ben, Castillo, Human Resources, HR Coordinator, aokafor]
+
+software_groups:
+  AutoCAD: APP-AutoCAD
+  Bluebeam Revu: APP-Bluebeam
+  ArcGIS Pro: APP-ArcGIS
