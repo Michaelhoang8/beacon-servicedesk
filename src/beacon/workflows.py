@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from . import itsm
 from .directory import Directory, DirectoryError
 from .models import Approval, StepRun, Ticket, WorkflowRun
+from .scim import ScimError, apps_from_org
 
 log = logging.getLogger("beacon.workflows")
 CATALOG_DIR = Path(__file__).with_name("catalog")
@@ -246,6 +247,18 @@ def h_notify(eng, s, run, sr, spec, ctx):
     return "done", {}, f"Emailed {w['to']}: {w['subject']}"
 
 
+def h_scim_sync(eng, s, run, sr, spec, ctx):
+    w = render(spec["with"], ctx)
+    app = eng.apps.get(w["app"])
+    if app is None:
+        return "done", {"skipped": True}, f"{w['app']} is not connected (no SCIM URL and token); skipped"
+    try:
+        res = app.sync_user(_ad(eng), w["user"])
+    except ScimError as e:
+        raise WorkflowError(f"{w['app']}: {e}") from e
+    return "done", res, f"{res['app']}: {', '.join(res['actions']) or 'already up to date'}"
+
+
 HANDLERS = {
     "approval": h_approval,
     "task": h_task,
@@ -260,6 +273,7 @@ HANDLERS = {
     "ad.reset_password": h_reset,
     "ad.unlock": h_unlock,
     "ad.check": h_check,
+    "scim.sync": h_scim_sync,
 }
 WAITING_TYPES = {"approval", "task"}
 
@@ -277,6 +291,7 @@ class Engine:
         self.directory = directory
         self.catalog = catalog or load_catalog()
         self.step_delay = float(os.environ.get("BEACON_STEP_DELAY", "0.8")) if step_delay is None else step_delay
+        self.apps = apps_from_org(ORG)  # cloud apps provisioned over SCIM
         self.outbox: list[dict] = []
         self.secrets: dict[int, list[dict]] = {}  # run id -> one-time secrets (never stored in the database)
         self.version = 0  # bumped on every change; the UI listens for it

@@ -24,6 +24,10 @@ steps:
     name: Remove group memberships
     type: ad.remove_groups
     with: {user: "{{ user }}"}
+  - id: apps
+    name: Switch off cloud apps (SCIM)
+    type: scim.sync
+    with: {user: "{{ user }}", app: fieldbook}
   - id: move
     name: Move to Disabled Users OU
     type: ad.move

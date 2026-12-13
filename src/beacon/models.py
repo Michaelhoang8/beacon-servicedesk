@@ -118,6 +118,41 @@ class Asset(Base):
     source: Mapped[str] = mapped_column(String(32), default="agent")
 
 
+class AccessReview(Base):
+    """A certification campaign: reviewers confirm or revoke who has sensitive access."""
+
+    __tablename__ = "access_reviews"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    groups: Mapped[list] = mapped_column(JSON, default=list)
+    created_by: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[float] = mapped_column(Float, default=time.time)
+    due_at: Mapped[float] = mapped_column(Float)
+    state: Mapped[str] = mapped_column(String(12), default="open")  # open | closed
+    closed_at: Mapped[float | None] = mapped_column(Float)
+    closed_by: Mapped[str | None] = mapped_column(String(64))
+    ticket_id: Mapped[int | None] = mapped_column(ForeignKey("tickets.id"))
+    items: Mapped[list[ReviewItem]] = relationship(order_by="ReviewItem.id", cascade="all, delete-orphan")
+
+
+class ReviewItem(Base):
+    __tablename__ = "review_items"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    review_id: Mapped[int] = mapped_column(ForeignKey("access_reviews.id"), index=True)
+    user: Mapped[str] = mapped_column(String(64))
+    user_name: Mapped[str] = mapped_column(String(128))
+    title: Mapped[str | None] = mapped_column(String(128))
+    department: Mapped[str | None] = mapped_column(String(64))
+    group: Mapped[str] = mapped_column(String(64))
+    reviewer: Mapped[str] = mapped_column(String(64), index=True)
+    reviewer_reason: Mapped[str] = mapped_column(String(40))  # why this person reviews it: owner | manager | fallback
+    last_logon: Mapped[str | None] = mapped_column(String(40))
+    decision: Mapped[str] = mapped_column(String(10), default="pending")  # pending | keep | revoke
+    reason: Mapped[str | None] = mapped_column(Text)
+    decided_at: Mapped[float | None] = mapped_column(Float)
+    outcome: Mapped[str | None] = mapped_column(Text)  # what closing the review did about it
+
+
 class Counter(Base):
     __tablename__ = "counters"
     name: Mapped[str] = mapped_column(String(16), primary_key=True)
@@ -157,7 +192,9 @@ def session_factory(engine) -> sessionmaker[Session]:
 
 
 __all__ = [
+    "AccessReview",
     "Approval",
+    "ReviewItem",
     "Asset",
     "Base",
     "StepRun",

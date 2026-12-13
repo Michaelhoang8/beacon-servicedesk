@@ -133,12 +133,17 @@ function readMe(){ try{ return localStorage.getItem("beacon.as"); }catch(e){ ret
 function saveMe(v){ try{ localStorage.setItem("beacon.as", v); }catch(e){} }
 
 async function boot(){
+  const who = await api("/api/me");
   [P.meta, P.users] = await Promise.all([api("/api/meta"), api("/api/directory/users")]);
   P.users = P.users.filter(u => u.enabled && !u.ou.includes("Service Accounts"));
-  const want = new URLSearchParams(location.search).get("as") || readMe() || "kandersen";
+  // signed in through the company's SSO: you are who you signed in as, no picker
+  const want = (who.sso && who.user) ? who.user.sam : (new URLSearchParams(location.search).get("as") || readMe() || "kandersen");
   P.me = P.users.find(u => u.sam === want) || P.users[0];
   $("#who").innerHTML = P.users.map(u => `<option value="${u.sam}" ${u.sam === P.me.sam ? "selected" : ""}>${esc(u.display_name)}</option>`).join("");
   $("#who").onchange = e => { P.me = P.users.find(u => u.sam === e.target.value); saveMe(P.me.sam); paintMe(); refresh(); };
+  if (who.sso && who.user) {
+    $("#who").outerHTML = `<b id="who">${esc(P.me.display_name)}</b><a href="/auth/logout" style="color:inherit;opacity:.8;margin:0 6px">Sign out</a>`;
+  }
   paintMe();
   $("#cards").innerHTML = P.meta.catalog.map((w, i) => `<div class="cat" style="--c1:${w.color[0]};--c2:${w.color[1]};animation-delay:${i * 60}ms" onclick="openItem('${w.id}')">
     <div class="ic">${icon(w.icon)}</div><span class="go">→</span><b>${esc(w.name)}</b><p>${esc(w.description)}</p>

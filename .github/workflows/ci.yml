@@ -91,7 +91,7 @@ jobs:
         run: cat "$RUNNER_TEMP/beacon.log" || true
 
   compose:
-    name: Docker Compose (DC + PostgreSQL + Beacon containers)
+    name: Docker Compose (DC, Keycloak SSO, Fieldbook SCIM, PostgreSQL, Beacon)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -99,21 +99,38 @@ jobs:
       - name: Wait for Beacon with a seeded directory
         run: |
           for _ in $(seq 90); do
-            if curl -sf localhost:8000/api/directory/users | jq -e 'length > 20' >/dev/null; then echo ready; exit 0; fi
+            if curl -sf -H 'x-api-key: lab-api-key' localhost:8000/api/directory/users | jq -e 'length > 20' >/dev/null; then echo ready; exit 0; fi
             sleep 3
           done
           docker compose logs; exit 1
       - name: Self-service unlock against the containerised domain controller
         run: |
           set -e
-          curl -sf localhost:8000/api/directory/users/kandersen | jq -e '.locked'
+          k='x-api-key: lab-api-key'
+          curl -sf -H "$k" localhost:8000/api/directory/users/kandersen | jq -e '.locked'
           t=$(curl -sf -X POST localhost:8000/api/catalog/unlock -H 'x-api-key: lab-api-key' -H 'content-type: application/json' \
                 -d '{"requester":"kandersen","inputs":{}}' | jq -r .ticket)
           for _ in $(seq 30); do
-            [ "$(curl -sf "localhost:8000/api/tickets/$t" | jq -r .state)" = resolved ] && break; sleep 1
+            [ "$(curl -sf -H "$k" "localhost:8000/api/tickets/$t" | jq -r .state)" = resolved ] && break; sleep 1
           done
-          curl -sf "localhost:8000/api/tickets/$t" | jq -e '.state == "resolved" and .automated'
-          curl -sf localhost:8000/api/directory/users/kandersen | jq -e '.locked == false'
+          curl -sf -H "$k" "localhost:8000/api/tickets/$t" | jq -e '.state == "resolved" and .automated'
+          curl -sf -H "$k" localhost:8000/api/directory/users/kandersen | jq -e '.locked == false'
+      - name: Cloud app catches up with AD over SCIM
+        run: |
+          set -e
+          k='x-api-key: lab-api-key'
+          curl -sf -X POST -H "$k" localhost:8000/api/apps/fieldbook/reconcile | jq -e '.after.missing == [] and .after.orphaned == [] and .after.active > 5'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8100/scim/v2/Users)" = 401
+      - name: Sign in through Keycloak and AD in a browser (TOTP enrolment, roles, disabled account)
+        run: |
+          pip install -q playwright pyotp httpx
+          python -m playwright install --with-deps chromium >/dev/null
+          python scripts/e2e_sso.py
+      - name: screenshots (base64, so they can be read from the log)
+        if: always()
+        run: for f in e2e-shots/*.png; do [ -f "$f" ] && { echo "=== $f"; base64 -w0 "$f"; echo; }; done; true
+      - if: failure()
+        run: docker compose logs keycloak beacon | tail -300
       - if: always()
         run: docker compose down -v
 

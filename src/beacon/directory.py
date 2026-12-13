@@ -286,6 +286,20 @@ class Directory:
                 raise DirectoryError(f"no such group: {group}")
             return sorted(cn_of(m) for m in self.conn.entries[0].entry_attributes_as_dict.get("member", []))
 
+    def group_member_users(self, group: str) -> list[User]:
+        """Members of a group as full user records (direct membership)."""
+        with self._lock:
+            self.conn.search(self.cfg.base_dn, f"(&(objectClass=group)(cn={escape_filter_chars(group)}))", attributes=["cn"])
+            if not self.conn.entries:
+                raise DirectoryError(f"no such group: {group}")
+            gdn = self.conn.entries[0].entry_dn
+            self.conn.search(
+                self.cfg.base_dn,
+                f"(&(objectCategory=person)(objectClass=user)(memberOf={escape_filter_chars(gdn)}))",
+                attributes=USER_ATTRS,
+            )
+            return sorted((self._to_user(e) for e in self.conn.entries), key=lambda u: u.display_name.lower())
+
     def groups(self) -> list[dict]:
         with self._lock:
             self.conn.search(self.ou_dn("Groups"), "(objectClass=group)", attributes=["cn", "description", "member"])

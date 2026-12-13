@@ -1,4 +1,6 @@
-# Whole lab: AD domain controller + PostgreSQL + Beacon. Console http://localhost:8000  Portal http://localhost:8000/portal
+# Whole lab: AD domain controller, Keycloak (SSO), Fieldbook (a SCIM cloud app), PostgreSQL and Beacon.
+# Console http://localhost:8000  Portal http://localhost:8000/portal  Fieldbook http://localhost:8100
+# Every password, secret and token here is a lab default; override them for anything real.
 name: beacon
 
 services:
@@ -6,13 +8,50 @@ services:
     build: deploy/dc
     hostname: dc01
     restart: unless-stopped
+    networks:
+      default:
+        aliases: [dc01.prairieridge.lan]  # the name on its LDAPS certificate
     # Samba stores the sysvol NT ACLs in security.* extended attributes, which need this capability in a container.
     cap_add: [SYS_ADMIN]
     environment:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Lab-Admin-Passw0rd!}
       SVC_PASSWORD: ${SVC_PASSWORD:-Lab-Svc-Beacon-2026!}
+      SSO_PASSWORD: ${SSO_PASSWORD:-Lab-Svc-Sso-2026!}
     volumes:
       - addata:/var/lib/beacon-ad
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.1
+    command: ["start-dev", "--import-realm"]
+    restart: unless-stopped
+    depends_on:
+      dc: {condition: service_healthy}
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-Lab-Kc-Admin-2026!}
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_TRUSTSTORE_PATHS: /ad/public/ca.pem   # trust the lab CA that signed the DC's LDAPS certificate
+      BEACON_OIDC_SECRET: ${BEACON_OIDC_SECRET:-lab-beacon-oidc-secret}
+      SSO_BIND_PASSWORD: ${SSO_PASSWORD:-Lab-Svc-Sso-2026!}
+    volumes:
+      - addata:/ad:ro
+      - ./deploy/keycloak/prairieridge-realm.json:/opt/keycloak/data/import/prairieridge-realm.json:ro
+      - ./deploy/keycloak/themes/beacon:/opt/keycloak/themes/beacon:ro
+    ports: ["8080:8080"]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      retries: 60
+
+  fieldbook:
+    build: .
+    command: ["uvicorn", "fieldbook.app:app", "--host", "0.0.0.0", "--port", "8100"]
+    restart: unless-stopped
+    environment:
+      FIELDBOOK_SCIM_TOKEN: ${FIELDBOOK_SCIM_TOKEN:-lab-fieldbook-scim-token}
+    ports: ["8100:8100"]
 
   db:
     image: postgres:16-alpine
@@ -33,12 +72,25 @@ services:
     depends_on:
       dc: {condition: service_healthy}
       db: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+      fieldbook: {condition: service_started}
     environment:
       AD_HOST: dc
+      AD_CA_FILE: /ad/public/ca.pem
+      OIDC_ISSUER: http://localhost:8080/realms/prairieridge
+      OIDC_DISCOVERY_URL: http://keycloak:8080/realms/prairieridge/.well-known/openid-configuration
+      OIDC_CLIENT_ID: beacon
+      OIDC_CLIENT_SECRET: ${BEACON_OIDC_SECRET:-lab-beacon-oidc-secret}
+      BEACON_BASE_URL: http://localhost:8000
+      BEACON_SESSION_SECRET: ${BEACON_SESSION_SECRET:-lab-only-session-secret-change-me-0123456789}
+      FIELDBOOK_SCIM_URL: http://fieldbook:8100/scim/v2
+      FIELDBOOK_SCIM_TOKEN: ${FIELDBOOK_SCIM_TOKEN:-lab-fieldbook-scim-token}
       AD_BIND_USER: svc-beacon
       AD_BIND_PASSWORD: ${SVC_PASSWORD:-Lab-Svc-Beacon-2026!}
       DATABASE_URL: postgresql://postgres:beacon@db:5432/beacon
       BEACON_API_KEY: ${BEACON_API_KEY:-lab-api-key}
+    volumes:
+      - addata:/ad:ro
     ports: ["8000:8000"]
 
 volumes:

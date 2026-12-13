@@ -229,7 +229,8 @@ textarea:focus,input.in:focus,select.in:focus{border-color:var(--violet)}
 
 <script>
 "use strict";
-const ME = "nhaddad";
+let ME = "nhaddad";  // replaced by the signed-in agent when SSO is on
+fetch("/api/me").then(r => r.json()).then(w => { if (w.sso && w.user) ME = w.user.sam; }).catch(() => {});
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ICONS = {

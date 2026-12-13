@@ -12,6 +12,7 @@ groups:
   APP-Bluebeam: Bluebeam Revu licence
   APP-SAP: SAP finance module
   APP-ArcGIS: ArcGIS Pro licence
+  APP-Fieldbook: Fieldbook crew timesheets (cloud app, provisioned over SCIM)
   FS-Projects-RW: \\fs01\projects read/write
   FS-Finance-RW: \\fs01\finance read/write
   FS-HR-RW: \\fs01\hr read/write
@@ -20,8 +21,8 @@ groups:
 
 # Role-based access: what every new hire in a department gets on day one.
 role_groups:
-  Engineering: [GG-All-Staff, GG-Engineering, APP-AutoCAD, APP-Bluebeam, FS-Projects-RW, VPN-Users, MFA-Enforced]
-  Field Operations: [GG-All-Staff, GG-Field-Operations, APP-ArcGIS, FS-Projects-RW, VPN-Users, MFA-Enforced]
+  Engineering: [GG-All-Staff, GG-Engineering, APP-Fieldbook, APP-AutoCAD, APP-Bluebeam, FS-Projects-RW, VPN-Users, MFA-Enforced]
+  Field Operations: [GG-All-Staff, GG-Field-Operations, APP-Fieldbook, APP-ArcGIS, FS-Projects-RW, VPN-Users, MFA-Enforced]
   Finance: [GG-All-Staff, GG-Finance, APP-SAP, FS-Finance-RW, MFA-Enforced]
   IT: [GG-All-Staff, GG-IT, IT-Helpdesk-Operators, VPN-Users, MFA-Enforced]
   Human Resources: [GG-All-Staff, GG-Human-Resources, FS-HR-RW, MFA-Enforced]
@@ -32,10 +33,21 @@ group_owners:
   FS-Finance-RW: dpatel
   FS-HR-RW: aokafor
   APP-ArcGIS: rcardinal
+  APP-Fieldbook: rcardinal
   APP-AutoCAD: mlindqvist
   APP-Bluebeam: mlindqvist
   VPN-Users: jnakamura
   IT-Helpdesk-Operators: jnakamura
+
+# Cloud apps whose accounts follow AD over SCIM 2.0. URL and token come from <KEY>_SCIM_URL / <KEY>_SCIM_TOKEN.
+apps:
+  fieldbook:
+    name: Fieldbook
+    access_group: APP-Fieldbook       # being in this AD group is what gives someone an account
+    groups:                           # AD group -> Fieldbook crew
+      GG-Field-Operations: Field crews
+      GG-Engineering: Engineering
+      GG-Finance: Payroll review
 
 people:
   - [Margaret, Lindqvist, Engineering, Director of Engineering, null]

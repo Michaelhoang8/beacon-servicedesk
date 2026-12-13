@@ -19,6 +19,11 @@ steps:
     name: Add to group
     type: ad.add_groups
     with: {user: "{{ requester }}", groups: ["{{ group }}"]}
+  - id: apps
+    name: Update cloud apps (SCIM)
+    type: scim.sync
+    when: "{{ group == org.apps.fieldbook.access_group or group in org.apps.fieldbook.groups }}"
+    with: {user: "{{ requester }}", app: fieldbook}
   - id: tell
     name: Notify requester
     type: notify

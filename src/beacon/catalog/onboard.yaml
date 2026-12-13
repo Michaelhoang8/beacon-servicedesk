@@ -28,6 +28,10 @@ steps:
     name: Grant role-based groups
     type: ad.add_groups
     with: {user: "{{ steps.account.sam }}", groups: "{{ org.role_groups[department] }}"}
+  - id: apps
+    name: Provision cloud apps (SCIM)
+    type: scim.sync
+    with: {user: "{{ steps.account.sam }}", app: fieldbook}
   - id: laptop
     name: Image and deliver laptop
     type: task

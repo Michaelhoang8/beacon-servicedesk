@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hmac
+import html
 import json
 import logging
 import os
@@ -11,15 +12,17 @@ import time
 from collections import Counter as Tally
 from contextlib import asynccontextmanager
 from importlib import resources
+from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from . import itsm
+from . import itsm, reviews, scim
 from .directory import DEPARTMENTS, Directory, DirectoryError
-from .models import Approval, Asset, Ticket, WorkflowRun, make_engine, session_factory
+from .models import AccessReview, Approval, Asset, Ticket, WorkflowRun, make_engine, session_factory
+from .sso import FLOW_COOKIE, SESSION_COOKIE, SESSION_SECONDS, SSO, SSOError
 from .workflows import ORG, Engine, WorkflowError, run_dict
 
 log = logging.getLogger("beacon")
@@ -57,6 +60,24 @@ class Decision(BaseModel):
     approver: str
     approve: bool
     comment: str | None = None
+
+
+class NewReview(BaseModel):
+    name: str = Field(min_length=3, max_length=120)
+    created_by: str
+    groups: list[str] | None = None
+    due_days: int = Field(default=14, ge=1, le=90)
+
+
+class ReviewDecision(BaseModel):
+    reviewer: str
+    decision: str
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class CloseReview(BaseModel):
+    actor: str
+    revoke_unreviewed: bool = False
 
 
 class AssetReport(BaseModel):
@@ -113,14 +134,28 @@ def asset_dict(a: Asset) -> dict:
     return d
 
 
+def signed_out_page(problem: str | None = None) -> str:
+    msg = f"<p class='bad'>{html.escape(problem)}</p>" if problem else "<p>You're signed out of Beacon and the company sign-in.</p>"
+    return (
+        "<!DOCTYPE html><meta charset='utf-8'><title>Beacon</title><style>body{margin:0;display:grid;place-items:center;height:100vh;"
+        "background:#0a0918;color:#ecebff;font:15px system-ui}div{text-align:center}a{color:#3ad1ff}.bad{color:#ff8fa8}</style>"
+        f"<div><h2>Beacon</h2>{msg}<p><a href='/auth/login'>Sign in</a></p></div>"
+    )
+
+
 def create_app(
-    directory: Directory | None = None, database_url: str | None = None, step_delay: float | None = None, start_engine: bool = True
+    directory: Directory | None = None,
+    database_url: str | None = None,
+    step_delay: float | None = None,
+    start_engine: bool = True,
+    sso: SSO | None | bool = None,
 ) -> FastAPI:
     engine_db = make_engine(database_url)
     sessions = session_factory(engine_db)
     directory = directory if directory is not None else Directory()
     wf = Engine(sessions, directory, step_delay=step_delay)
     api_key = os.environ.get("BEACON_API_KEY")
+    sso = SSO.from_env() if sso is None else (sso or None)  # False turns SSO off even when configured
 
     @asynccontextmanager
     async def lifespan(app):
@@ -134,9 +169,97 @@ def create_app(
     app.state.sessions = sessions
     app.state.directory = directory
 
-    def require_key(x_api_key: str | None = Header(default=None)):
-        if api_key and not (x_api_key and hmac.compare_digest(x_api_key, api_key)):
+    def key_ok(x_api_key: str | None) -> bool:
+        return bool(api_key and x_api_key and hmac.compare_digest(x_api_key, api_key))
+
+    def require_key(request: Request, x_api_key: str | None = Header(default=None)):
+        """Automation uses the API key; with SSO on, a signed-in person counts too."""
+        if getattr(request.state, "principal", None) is not None:
+            return
+        if api_key and not key_ok(x_api_key):
             raise HTTPException(401, "missing or invalid X-Api-Key")
+
+    def act_as(request: Request, claimed: str | None, agent_may: bool = False, agent_only: bool = False) -> None:
+        """With SSO on, people act as themselves: the name in a request must be the signed-in user's.
+        Agents may act for someone else where agent_may (logging a call, ordering for a caller)."""
+        p = getattr(request.state, "principal", None)
+        if sso is None or p is None:
+            return  # lab mode, or automation with the API key
+        if agent_only and not p.agent:
+            raise HTTPException(403, "only IT service desk staff can do this")
+        if claimed is not None and claimed.lower() != p.sam and not (agent_may and p.agent):
+            raise HTTPException(403, f"signed in as {p.sam}, not {claimed}")
+
+    if sso is not None:
+
+        @app.middleware("http")
+        async def signed_in(request: Request, call_next):
+            path = request.url.path
+            p = sso.read(request.cookies.get(SESSION_COOKIE))
+            request.state.principal = p
+            if (
+                path.startswith("/auth/")
+                or path in ("/healthz", "/signed-out", "/api/me")
+                or path.startswith("/docs")
+                or path == "/openapi.json"
+            ):
+                return await call_next(request)
+            if path.startswith("/api/"):
+                if p is None and not key_ok(request.headers.get("x-api-key")):
+                    return JSONResponse({"detail": "sign in first"}, status_code=401)
+                if p is not None and path.startswith("/api/directory/users/") and request.method == "POST" and not p.agent:
+                    return JSONResponse({"detail": "only IT service desk staff can do this"}, status_code=403)
+                return await call_next(request)
+            if p is None:
+                return RedirectResponse(f"/auth/login?{urlencode({'next': path})}", status_code=303)
+            if path == "/" and not p.agent:
+                return RedirectResponse("/portal", status_code=303)
+            return await call_next(request)
+
+        @app.get("/auth/login", include_in_schema=False)
+        def login(next: str = "/"):
+            url, flow = sso.start(next)
+            r = RedirectResponse(url, status_code=303)
+            r.set_cookie(FLOW_COOKIE, flow, max_age=600, httponly=True, samesite="lax", secure=sso.secure_cookies, path="/auth")
+            return r
+
+        @app.get("/auth/callback", include_in_schema=False)
+        def callback(
+            request: Request,
+            code: str | None = None,
+            state: str | None = None,
+            error: str | None = None,
+            error_description: str | None = None,
+        ):
+            if error or not code or not state:
+                return HTMLResponse(
+                    signed_out_page(f"Sign-in didn't finish: {error_description or error or 'no code returned'}"), status_code=400
+                )
+            try:
+                p, session, nxt = sso.finish(code, state, request.cookies.get(FLOW_COOKIE))
+            except SSOError as e:
+                log.warning("sign-in refused: %s", e)
+                return HTMLResponse(signed_out_page(str(e)), status_code=400)
+            log.info("signed in %s (agent=%s mfa=%s)", p.sam, p.agent, p.mfa)
+            r = RedirectResponse(nxt if (nxt != "/" or p.agent) else "/portal", status_code=303)
+            r.set_cookie(SESSION_COOKIE, session, max_age=SESSION_SECONDS, httponly=True, samesite="lax", secure=sso.secure_cookies)
+            r.delete_cookie(FLOW_COOKIE, path="/auth")
+            return r
+
+        @app.get("/auth/logout", include_in_schema=False)
+        def logout():
+            r = RedirectResponse(sso.logout_url(), status_code=303)
+            r.delete_cookie(SESSION_COOKIE)
+            return r
+
+        @app.get("/signed-out", include_in_schema=False)
+        def signed_out():
+            return HTMLResponse(signed_out_page())
+
+    @app.get("/api/me")
+    def me(request: Request):
+        p = getattr(request.state, "principal", None)
+        return {"sso": sso is not None, "user": p.to_dict() if p else None}
 
     def display_name(sam: str) -> str:
         try:
@@ -214,7 +337,8 @@ def create_app(
         return out
 
     @app.post("/api/tickets", status_code=201)
-    def new_incident(body: NewIncident):
+    def new_incident(body: NewIncident, request: Request):
+        act_as(request, body.requester, agent_may=True)
         with sessions() as s:
             t = itsm.create_ticket(
                 s,
@@ -252,7 +376,8 @@ def create_app(
             return d
 
     @app.post("/api/tickets/{number}/comments")
-    def comment(number: str, body: Comment):
+    def comment(number: str, body: Comment, request: Request):
+        act_as(request, body.actor)
         with sessions() as s:
             t = _ticket(s, number)
             itsm.add_event(s, t, body.actor, "work_note" if body.internal else "comment", body.text)
@@ -263,7 +388,8 @@ def create_app(
         return {"ok": True}
 
     @app.patch("/api/tickets/{number}")
-    def update(number: str, body: Update):
+    def update(number: str, body: Update, request: Request):
+        act_as(request, body.actor, agent_only=True)
         with sessions() as s:
             t = _ticket(s, number)
             try:
@@ -286,7 +412,8 @@ def create_app(
         return [w.public() for w in wf.catalog.values()]
 
     @app.post("/api/catalog/{item}", status_code=201)
-    def order(item: str, body: CatalogRequest, _=Depends(require_key)):
+    def order(item: str, body: CatalogRequest, request: Request, _=Depends(require_key)):
+        act_as(request, body.requester, agent_may=True)
         try:
             t, run = wf.request(item, body.inputs, body.requester, display_name(body.requester))
         except WorkflowError as e:
@@ -307,8 +434,9 @@ def create_app(
             return out
 
     @app.get("/api/runs/{run_id}/secret")
-    def secret(run_id: int, requester: str):
+    def secret(run_id: int, requester: str, request: Request):
         """One-time handover of a temporary password to the person who asked for it (lab stand-in for a secure message)."""
+        act_as(request, requester)
         with sessions() as s:
             run = s.get(WorkflowRun, run_id)
             if run is None:
@@ -343,7 +471,8 @@ def create_app(
             return out
 
     @app.post("/api/approvals/{approval_id}")
-    def decide(approval_id: int, body: Decision):
+    def decide(approval_id: int, body: Decision, request: Request):
+        act_as(request, body.approver)
         try:
             a = wf.decide(approval_id, body.approver, body.approve, body.comment)
         except PermissionError as e:
@@ -351,6 +480,103 @@ def create_app(
         except WorkflowError as e:
             raise HTTPException(409, str(e)) from e
         return {"id": a.id, "state": a.state}
+
+    # ------------------------------------------------------------ access reviews
+    @app.get("/api/reviews")
+    def list_reviews():
+        with sessions() as s:
+            return [reviews.review_dict(r) for r in s.scalars(select(AccessReview).order_by(AccessReview.created_at.desc()))]
+
+    @app.post("/api/reviews", status_code=201)
+    def start_review(body: NewReview, request: Request, _=Depends(require_key)):
+        act_as(request, body.created_by, agent_only=True)
+        with wf.lock, sessions() as s:
+            try:
+                r = reviews.start(s, directory, body.name, body.created_by, body.groups, body.due_days)
+            except reviews.ReviewError as e:
+                raise HTTPException(422, str(e)) from e
+            s.commit()
+            wf.changed()
+            return reviews.review_dict(r)
+
+    @app.get("/api/reviews/mine")
+    def my_reviews(reviewer: str):
+        with sessions() as s:
+            return reviews.for_reviewer(s, reviewer)
+
+    @app.get("/api/reviews/{review_id}")
+    def get_review(review_id: int):
+        with sessions() as s:
+            r = s.get(AccessReview, review_id)
+            if r is None:
+                raise HTTPException(404, "no such review")
+            out = reviews.review_dict(r, items=True)
+            if r.ticket_id:
+                out["ticket"] = s.get(Ticket, r.ticket_id).number
+            return out
+
+    @app.post("/api/reviews/items/{item_id}")
+    def review_item(item_id: int, body: ReviewDecision, request: Request):
+        act_as(request, body.reviewer)
+        with wf.lock, sessions() as s:
+            try:
+                it = reviews.decide(s, item_id, body.reviewer, body.decision, body.reason)
+            except PermissionError as e:
+                raise HTTPException(403, str(e)) from e
+            except reviews.ReviewError as e:
+                raise HTTPException(409 if "closed" in str(e) else 422, str(e)) from e
+            s.commit()
+            wf.changed()
+            return reviews.item_dict(it)
+
+    @app.post("/api/reviews/{review_id}/close")
+    def close_review(review_id: int, body: CloseReview, request: Request, _=Depends(require_key)):
+        act_as(request, body.actor, agent_only=True)
+        with wf.lock, sessions() as s:
+            try:
+                out = reviews.close(s, wf, review_id, body.actor, body.revoke_unreviewed)
+            except reviews.ReviewError as e:
+                raise HTTPException(409, str(e)) from e
+            s.commit()
+            return out
+
+    @app.get("/api/reviews/{review_id}/evidence.csv")
+    def review_evidence(review_id: int):
+        with sessions() as s:
+            r = s.get(AccessReview, review_id)
+            if r is None:
+                raise HTTPException(404, "no such review")
+            return Response(
+                reviews.evidence_csv(s, r),
+                media_type="text/csv",
+                headers={"Content-Disposition": f'attachment; filename="access-review-{r.id}.csv"'},
+            )
+
+    # ----------------------------------------------------------- cloud apps (SCIM)
+    @app.get("/api/apps")
+    def cloud_apps():
+        out = []
+        for key, spec in (ORG.get("apps") or {}).items():
+            app_ = wf.apps.get(key)
+            row = {"key": key, "name": spec.get("name", key), "access_group": spec["access_group"], "connected": app_ is not None}
+            if app_ is not None:
+                try:
+                    row.update(scim.drift(app_, directory))
+                except Exception as e:  # noqa: BLE001 - shown in the UI
+                    row["error"] = str(e)
+            out.append(row)
+        return out
+
+    @app.post("/api/apps/{key}/reconcile")
+    def reconcile(key: str, request: Request, _=Depends(require_key)):
+        act_as(request, None, agent_only=True)
+        app_ = wf.apps.get(key)
+        if app_ is None:
+            raise HTTPException(404, f"{key} is not connected")
+        d = scim.drift(app_, directory)
+        results = [app_.sync_user(directory, sam) for sam in d["missing"] + d["orphaned"]]
+        wf.changed()
+        return {"fixed": len(results), "results": results, "after": scim.drift(app_, directory)}
 
     @app.get("/api/outbox")
     def outbox(limit: int = 30):

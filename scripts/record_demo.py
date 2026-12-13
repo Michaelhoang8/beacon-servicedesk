@@ -1,7 +1,7 @@
 """Record the README demo by driving the real portal and console with Playwright.
 
-    BEACON_STEP_DELAY=0.9 beacon &      # running against the lab DC, freshly seeded
-    python scripts/record_demo.py --url http://localhost:8000 --out docs/media
+BEACON_STEP_DELAY=0.9 beacon &      # running against the lab DC, freshly seeded
+python scripts/record_demo.py --url http://localhost:8000 --out docs/media
 """
 
 import argparse
@@ -23,8 +23,9 @@ async def main() -> None:
     async with async_playwright() as pw:
         kw = {"executable_path": a.chrome, "args": ["--no-sandbox"]} if a.chrome else {}
         browser = await pw.chromium.launch(**kw)
-        ctx = await browser.new_context(viewport={"width": 1600, "height": 900}, record_video_dir=str(out / "raw"),
-                                        record_video_size={"width": 1600, "height": 900})
+        ctx = await browser.new_context(
+            viewport={"width": 1600, "height": 900}, record_video_dir=str(out / "raw"), record_video_size={"width": 1600, "height": 900}
+        )
         page = await ctx.new_page()
 
         async def shot(name):
@@ -67,8 +68,9 @@ async def main() -> None:
         await page.goto(a.url + "/#automations")
         await page.wait_for_timeout(2000)
         await page.click("text=Approve as jwhitehorse >> nth=0")
-        await page.wait_for_function("() => document.querySelectorAll('.run')[0]?.querySelectorAll('.node.done').length >= 3",
-                                     timeout=30000)
+        await page.wait_for_function(
+            "() => document.querySelectorAll('.run')[0]?.querySelectorAll('.node.done').length >= 3", timeout=30000
+        )
         await page.wait_for_timeout(1800)
         await shot("console-automations")
 
