@@ -128,7 +128,7 @@ jobs:
           python scripts/e2e_sso.py
       - name: screenshots (base64, so they can be read from the log)
         if: always()
-        run: for f in e2e-shots/*.png; do [ -f "$f" ] && { echo "=== $f"; base64 -w0 "$f"; echo; }; done; true
+        run: for f in e2e-shots/*.png; do [ -f "$f" ] && { echo "=== $f"; base64 -w 900 "$f"; echo "=== end"; }; done; true
       - if: failure()
         run: docker compose logs keycloak beacon | tail -300
       - if: always()
