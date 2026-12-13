@@ -449,5 +449,13 @@
         }
       }
     ]
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "MFA-Enforced",
+        "description": "Mapped from the AD group of the same name; members must use TOTP. Declared up front so the sign-in condition can find it before anyone's roles are first loaded from AD."
+      }
+    ]
   }
 }
