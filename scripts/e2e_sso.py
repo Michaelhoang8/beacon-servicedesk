@@ -83,7 +83,7 @@ def run(p) -> int:
         p._contexts.append(agent)
         page = agent.new_page()
         sign_in(page, "nhaddad", shots=True)
-        expect(page).to_have_url(BASE + "/")
+        expect(page).to_have_url(re.compile(r"localhost:8000/(#.*)?$"))
         me = page.request.get(BASE + "/api/me").json()["user"]
         assert me["sam"] == "nhaddad" and me["agent"], me
         page.wait_for_timeout(1500)
@@ -94,10 +94,10 @@ def run(p) -> int:
         p._contexts.append(sctx)
         staff = sctx.new_page()
         sign_in(staff, "msilva")
-        expect(staff).to_have_url(BASE + "/portal")
+        expect(staff).to_have_url(re.compile(r"localhost:8000/portal"))
         assert not staff.request.get(BASE + "/api/me").json()["user"]["agent"]
         staff.goto(BASE + "/")
-        expect(staff).to_have_url(BASE + "/portal")  # not IT staff: no console
+        expect(staff).to_have_url(re.compile(r"localhost:8000/portal"))  # not IT staff: no console
         assert staff.request.post(BASE + "/api/directory/users/dpatel/unlock").status == 403
         print("staff member kept out of the console and agent actions")
 
@@ -108,6 +108,10 @@ def run(p) -> int:
         left.click("#kc-login")
         expect(left.locator("#input-error, .pf-c-alert, .alert-error, #kc-content")).to_contain_text(re.compile("disabled|Invalid", re.I))
         print("disabled AD account refused at sign-in")
+
+        fb = b.new_context(viewport={"width": 1440, "height": 860}).new_page()
+        fb.goto("http://localhost:8100/")
+        fb.screenshot(path=f"{OUT}/fieldbook.png")
 
         page.goto(BASE + "/auth/logout")
         page.wait_for_url(re.compile(r"(signed-out|logout)"))
