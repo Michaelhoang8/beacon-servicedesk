@@ -45,7 +45,34 @@ def main() -> int:
                 for pg in ctx.pages:
                     print("FAILED AT", pg.url, "\n", pg.locator("body").inner_text()[:1500])
                     pg.screenshot(path=f"{OUT}/failure.png")
+            debug_keycloak()
             raise
+
+
+def debug_keycloak() -> None:
+    """What Keycloak knows about the test user (lab admin credentials)."""
+    kc = "http://localhost:8080"
+    tok = httpx.post(
+        f"{kc}/realms/master/protocol/openid-connect/token",
+        data={
+            "grant_type": "password",
+            "client_id": "admin-cli",
+            "username": "admin",
+            "password": os.environ.get("KC_ADMIN_PASSWORD", "Lab-Kc-Admin-2026!"),
+        },
+    ).json()["access_token"]
+    h = {"Authorization": f"Bearer {tok}"}
+    base = f"{kc}/admin/realms/prairieridge"
+    u = httpx.get(f"{base}/users", params={"username": "nhaddad", "exact": "true"}, headers=h).json()
+    print("KC user:", u)
+    if u:
+        uid = u[0]["id"]
+        print("KC realm roles:", [r["name"] for r in httpx.get(f"{base}/users/{uid}/role-mappings/realm/composite", headers=h).json()])
+        print("KC groups:", [g["name"] for g in httpx.get(f"{base}/users/{uid}/groups", headers=h).json()])
+        print("KC credentials:", [c.get("type") for c in httpx.get(f"{base}/users/{uid}/credentials", headers=h).json()])
+    flows = httpx.get(f"{base}/authentication/flows/browser-mfa/executions", headers=h).json()
+    print("KC flow:", [(e.get("displayName"), e.get("requirement"), e.get("level")) for e in flows])
+    print("KC browserFlow:", httpx.get(base, headers=h).json().get("browserFlow"))
 
 
 def run(p) -> int:
