@@ -93,7 +93,7 @@ def run(p) -> int:
         sctx = b.new_context(viewport={"width": 1440, "height": 900})
         p._contexts.append(sctx)
         staff = sctx.new_page()
-        sign_in(staff, "msilva")
+        sign_in(staff, "glam")
         expect(staff).to_have_url(re.compile(r"localhost:8000/portal"))
         assert not staff.request.get(BASE + "/api/me").json()["user"]["agent"]
         staff.goto(BASE + "/")

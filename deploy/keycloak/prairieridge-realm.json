@@ -56,16 +56,6 @@
             "access.token.claim": "true",
             "userinfo.token.claim": "true"
           }
-        },
-        {
-          "name": "authentication methods",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-amr-mapper",
-          "config": {
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "introspection.token.claim": "true"
-          }
         }
       ]
     }

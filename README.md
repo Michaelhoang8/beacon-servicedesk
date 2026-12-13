@@ -37,6 +37,43 @@ It runs against a **real Active Directory domain controller**, a lab domain for 
 <tr><td align="center"><sub>Ticket with SLA bar, knowledge suggestions and timeline</sub></td><td align="center"><sub>AD hygiene: a disabled leaver who kept access to finance</sub></td></tr>
 </table>
 
+## Identity and access management
+
+Beacon also covers the rest of the identity job. People sign in with their AD account, cloud apps follow AD automatically, and managers regularly confirm who should keep sensitive access.
+
+**Single sign-on with MFA (Keycloak).** Sign-in to Beacon goes through Keycloak, an open-source identity provider, which is connected to the same Active Directory.
+- **You sign in with your AD password, and AD's rules still apply.** Five wrong passwords lock the AD account. Someone disabled in AD can't sign in.
+- **Members of the `MFA-Enforced` AD group must also use an authenticator app (TOTP).** The first time they sign in, they're asked to set one up.
+- **Beacon uses the standard OpenID Connect sign-in flow** (authorization code with PKCE). It checks every ID token's signature, issuer, audience, expiry and nonce.
+- **Roles come from AD groups.** Members of `GG-IT` get the agent console; everyone else gets the portal.
+- **People can only act as themselves.** Nobody can approve or review "as" somebody else. Agents may log a ticket for a caller, but can't approve for them.
+- **The connection to AD is verified.** The DC's LDAPS certificate is issued by a lab certificate authority, and both Keycloak and Beacon check it, instead of skipping certificate checks.
+
+<p align="center"><img src="docs/media/sso-login.png" alt="Keycloak sign-in page styled like Beacon" width="49%"> <img src="docs/media/sso-totp.png" alt="First sign-in: set up an authenticator app" width="49%"></p>
+
+**Cloud app provisioning (SCIM 2.0).** Fieldbook is a stand-in for a cloud app the firm pays for (crew timesheets). Like Slack or Zoom, it accepts SCIM 2.0, the standard way an identity system creates and switches off accounts in apps.
+- **Being in the `APP-Fieldbook` AD group is what gives someone an account.** Beacon's joiner, mover and leaver workflows keep Fieldbook in step with AD:
+  - new hires get an account and the right crew;
+  - movers change crews;
+  - leavers are deactivated, not deleted, so their timesheets survive.
+- **A reconcile finds and fixes drift between AD and the app** in both directions.
+- **Fieldbook implements the SCIM spec properly.** That includes filtering, paging, PATCH (including the way Microsoft Entra ID sends it), ETags with `If-Match`, uniqueness errors and bearer-token auth.
+
+<p align="center"><img src="docs/media/fieldbook.png" alt="Fieldbook's admin page: crew members created and deactivated over SCIM, with the provisioning log" width="90%"></p>
+
+**Access reviews.** Every quarter, auditors want proof that someone confirmed who holds sensitive access.
+- **A review campaign snapshots the members of sensitive groups.** Each membership goes to the group's owner, or else the person's manager, and never to the person themselves.
+- **Reviewers keep or revoke each one.** A revoke needs a reason.
+- **Closing the campaign removes the revoked access** in AD and in cloud apps.
+- **Unreviewed access can be revoked or flagged.** Closing can optionally revoke anything nobody reviewed; otherwise it's left in place and flagged.
+- **There's a record for the auditors.** Closing logs everything on a ticket and produces a CSV.
+
+CI proves all of this in a browser. It brings up the whole stack with Docker Compose (DC, Keycloak, Fieldbook, PostgreSQL, Beacon) and signs in as an IT agent, entering the TOTP code generated from the enrolment page. It then checks four things:
+- a non-IT employee is kept out of the console;
+- a disabled AD account is refused;
+- signing out ends the session;
+- Fieldbook ends up matching AD after a reconcile.
+
 ## How it fits together
 
 <p align="center"><img src="docs/media/arch.png" alt="Architecture"></p>
@@ -109,13 +146,17 @@ Get-BeaconDevice -NonCompliant
 
 ## Run it
 
-**Docker** (domain controller + PostgreSQL + Beacon):
+**Docker** (domain controller, Keycloak, Fieldbook, PostgreSQL, Beacon):
 
 ```bash
 docker compose up --build
-# Agent console:    http://localhost:8000
-# Employee portal:  http://localhost:8000/portal   (pick who you are in the top-right)
+# Agent console:    http://localhost:8000          sign in as nhaddad (IT)
+# Employee portal:  http://localhost:8000/portal   sign in as e.g. glam
+#   lab password for every staff account: Welcome-to-PR-2026!  (you'll set up an authenticator app on first sign-in)
+# Fieldbook:        http://localhost:8100
 ```
+
+Without the `OIDC_*` settings (the non-Docker setup below), Beacon runs in lab mode, where you pick who you are in the top-right.
 
 **Without Docker** (Ubuntu, root, `apt install samba winbind`):
 
@@ -128,14 +169,16 @@ beacon-seed demo && beacon
 
 ## Testing
 
-- `pytest` runs **43 tests**. 29 are unit tests for the ITIL rules and the workflow engine. 14 run against the **real domain controller**: least privilege, lockout and unlock, real sign-ins, onboarding through offboarding over HTTP, owner approvals and journaled agent actions.
+- `pytest` runs **78 tests**, including SCIM protocol and joiner/mover/leaver tests, access reviews against the real DC, and sign-in tests against a stand-in identity provider that try forged, replayed and expired tokens. The original suite also runs against the **real domain controller**: least privilege, lockout and unlock, real sign-ins, onboarding through offboarding over HTTP, owner approvals and journaled agent actions.
 - **Pester** tests the PowerShell module.
 - CI (GitHub Actions) provisions a Samba AD DC on the runner, runs both suites against it with PostgreSQL, brings up the **Docker Compose** stack and performs a self-service unlock against the containerised DC, and scans images and configs with **Trivy**.
 
 ## Honest scope
 
 - The domain is a **lab** (Samba AD, which speaks the same LDAP/Kerberos protocols as Windows AD), and the company and its people are fictional.
-- **Not covered:** cloud identity (Entra ID / Microsoft 365 / Intune), Group Policy objects, email delivery (notifications go to an outbox shown on the ticket) and sign-in to Beacon itself. The UI lets you pick who you are, which is fine for a lab but not production.
+- **Not covered:** Entra ID, Microsoft 365, Intune and Group Policy objects. Email delivery isn't covered either: notifications go to an outbox shown on the ticket.
+- **Keycloak runs in development mode over plain HTTP on localhost.** The client secret, session secret and SCIM token in `docker-compose.yml` are lab defaults. A real deployment would use HTTPS and a secrets store.
+- **Fieldbook keeps its accounts in memory,** so restarting it empties it and a reconcile refills it. Access reviews are driven through the API; there's no reviewer screen in the UI yet.
 - The workflow engine is a small purpose-built one, not ServiceNow. It shows the same ideas: catalog items, approvals, tasks and automated fulfilment.
 
 ## Why I built it
