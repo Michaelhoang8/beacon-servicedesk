@@ -117,18 +117,43 @@
         {
           "authenticator": "auth-username-password-form",
           "authenticatorFlow": false,
+          "autheticatorFlow": false,
           "requirement": "REQUIRED",
           "priority": 10,
-          "autheticatorFlow": false,
           "userSetupAllowed": false
         },
         {
-          "authenticator": "auth-conditional-otp-form",
-          "authenticatorConfig": "otp-for-MFA-Enforced",
+          "flowAlias": "browser-mfa otp for MFA-Enforced",
+          "authenticatorFlow": true,
+          "autheticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "browser-mfa otp for MFA-Enforced",
+      "description": "TOTP, only for members of the AD group MFA-Enforced",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "member of MFA-Enforced",
           "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
           "requirement": "REQUIRED",
           "priority": 20,
-          "autheticatorFlow": false,
           "userSetupAllowed": false
         }
       ]
@@ -136,10 +161,10 @@
   ],
   "authenticatorConfig": [
     {
-      "alias": "otp-for-MFA-Enforced",
+      "alias": "member of MFA-Enforced",
       "config": {
-        "forceOtpRole": "MFA-Enforced",
-        "defaultOtpOutcome": "skip"
+        "condUserRole": "MFA-Enforced",
+        "negate": "false"
       }
     }
   ],
