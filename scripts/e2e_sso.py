@@ -38,8 +38,22 @@ def sign_in(page, user: str, shots: bool = False) -> None:
 def main() -> int:
     os.makedirs(OUT, exist_ok=True)
     with sync_playwright() as p:
+        try:
+            return run(p)
+        except Exception:
+            for ctx in getattr(p, "_contexts", []):
+                for pg in ctx.pages:
+                    print("FAILED AT", pg.url, "\n", pg.locator("body").inner_text()[:1500])
+                    pg.screenshot(path=f"{OUT}/failure.png")
+            raise
+
+
+def run(p) -> int:
+    if True:
         b = p.chromium.launch()
+        p._contexts = []
         agent = b.new_context(viewport={"width": 1440, "height": 900})
+        p._contexts.append(agent)
         page = agent.new_page()
         sign_in(page, "nhaddad", shots=True)
         expect(page).to_have_url(BASE + "/")
@@ -49,7 +63,9 @@ def main() -> int:
         page.screenshot(path=f"{OUT}/console-signed-in.png")
         print("agent signed in:", me)
 
-        staff = b.new_context(viewport={"width": 1440, "height": 900}).new_page()
+        sctx = b.new_context(viewport={"width": 1440, "height": 900})
+        p._contexts.append(sctx)
+        staff = sctx.new_page()
         sign_in(staff, "msilva")
         expect(staff).to_have_url(BASE + "/portal")
         assert not staff.request.get(BASE + "/api/me").json()["user"]["agent"]
