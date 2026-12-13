@@ -49,7 +49,7 @@ Beacon also covers the rest of the identity job. People sign in with their AD ac
 - **People can only act as themselves.** Nobody can approve or review "as" somebody else. Agents may log a ticket for a caller, but can't approve for them.
 - **The connection to AD is verified.** The DC's LDAPS certificate is issued by a lab certificate authority, and both Keycloak and Beacon check it, instead of skipping certificate checks.
 
-<p align="center"><img src="docs/media/sso-login.png" alt="Keycloak sign-in page styled like Beacon" width="49%"> <img src="docs/media/sso-totp.png" alt="First sign-in: set up an authenticator app" width="49%"></p>
+<p align="center"><img src="docs/media/sso-login.png" alt="Keycloak sign-in page styled like Beacon" width="46%"> <img src="docs/media/sso-totp.png" alt="First sign-in: set up an authenticator app" width="40%"></p>
 
 **Cloud app provisioning (SCIM 2.0).** Fieldbook is a stand-in for a cloud app the firm pays for (crew timesheets). Like Slack or Zoom, it accepts SCIM 2.0, the standard way an identity system creates and switches off accounts in apps.
 - **Being in the `APP-Fieldbook` AD group is what gives someone an account.** Beacon's joiner, mover and leaver workflows keep Fieldbook in step with AD:
