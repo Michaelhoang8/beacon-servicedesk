@@ -106,7 +106,7 @@ def run(p) -> int:
         left.fill("#username", "ltran")
         left.fill("#password", PASSWORD)
         left.click("#kc-login")
-        expect(left.locator("#input-error, .pf-c-alert, .alert-error, #kc-content")).to_contain_text(re.compile("disabled|Invalid", re.I))
+        expect(left.locator("#kc-content")).to_contain_text(re.compile("disabled|Invalid", re.I))
         print("disabled AD account refused at sign-in")
 
         fb = b.new_context(viewport={"width": 1440, "height": 860}).new_page()
