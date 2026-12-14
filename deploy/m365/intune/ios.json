@@ -1,0 +1,15 @@
+{
+  "@odata.type": "#microsoft.graph.iosCompliancePolicy",
+  "displayName": "Beacon - Work phones (iOS)",
+  "description": "Passcode, not jailbroken, supported iOS. Managed by Beacon.",
+  "passcodeRequired": true,
+  "passcodeMinimumLength": 6,
+  "passcodeBlockSimple": true,
+  "passcodeMinutesOfInactivityBeforeLock": 5,
+  "osMinimumVersion": "17.0",
+  "securityBlockJailbrokenDevices": true,
+  "scheduledActionsForRule": [
+    {"ruleName": "PasswordRequired", "scheduledActionConfigurations": [
+      {"actionType": "block", "gracePeriodHours": 72, "notificationTemplateId": "", "notificationMessageCCList": []}]}
+  ]
+}

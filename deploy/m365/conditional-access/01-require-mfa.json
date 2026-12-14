@@ -1,0 +1,10 @@
+{
+  "displayName": "Beacon - Require MFA for everyone",
+  "state": "enabled",
+  "conditions": {
+    "users": {"includeUsers": ["All"], "excludeGroups": ["{{emergencyGroup}}"]},
+    "applications": {"includeApplications": ["All"]},
+    "clientAppTypes": ["all"]
+  },
+  "grantControls": {"operator": "OR", "builtInControls": ["mfa"]}
+}

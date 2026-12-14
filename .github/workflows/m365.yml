@@ -1,0 +1,40 @@
+name: Microsoft 365 (live tenant)
+
+# Runs against the real lab tenant. No secrets: GitHub's OIDC token is exchanged for a Graph
+# token through a federated credential that only trusts this repo's m365-lab environment.
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: status, plan, apply or scenario
+        default: status
+  push:
+    branches: [main]
+    paths: ["src/beacon/m365.py", "deploy/m365/**", ".github/workflows/m365.yml"]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency: m365-lab
+
+jobs:
+  tenant:
+    runs-on: ubuntu-latest
+    environment: m365-lab
+    env:
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q -e .
+      - name: status
+        run: python -m beacon.m365 status --out status-before.json
+      - name: ${{ inputs.command || 'status' }}
+        if: ${{ inputs.command && inputs.command != 'status' }}
+        run: python -m beacon.m365 ${{ inputs.command }} --out result.json
+      - name: evidence (base64 so it can be read from the log)
+        if: always()
+        run: for f in *.json; do [ -f "$f" ] && { echo "=== $f"; base64 -w 900 "$f"; echo "=== end"; }; done; true

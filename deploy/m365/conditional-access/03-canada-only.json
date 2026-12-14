@@ -1,0 +1,11 @@
+{
+  "displayName": "Beacon - Block sign-ins from outside Canada",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": {
+    "users": {"includeUsers": ["All"], "excludeGroups": ["{{emergencyGroup}}"]},
+    "applications": {"includeApplications": ["All"]},
+    "clientAppTypes": ["all"],
+    "locations": {"includeLocations": ["All"], "excludeLocations": ["Beacon - Canada"]}
+  },
+  "grantControls": {"operator": "OR", "builtInControls": ["block"]}
+}

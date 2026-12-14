@@ -1,0 +1,6 @@
+{
+  "@odata.type": "#microsoft.graph.countryNamedLocation",
+  "displayName": "Beacon - Canada",
+  "countriesAndRegions": ["CA"],
+  "includeUnknownCountriesAndRegions": false
+}

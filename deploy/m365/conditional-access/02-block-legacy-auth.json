@@ -1,0 +1,10 @@
+{
+  "displayName": "Beacon - Block legacy sign-in protocols",
+  "state": "enabled",
+  "conditions": {
+    "users": {"includeUsers": ["All"], "excludeGroups": ["{{emergencyGroup}}"]},
+    "applications": {"includeApplications": ["All"]},
+    "clientAppTypes": ["exchangeActiveSync", "other"]
+  },
+  "grantControls": {"operator": "OR", "builtInControls": ["block"]}
+}

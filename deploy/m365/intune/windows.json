@@ -1,0 +1,23 @@
+{
+  "@odata.type": "#microsoft.graph.windows10CompliancePolicy",
+  "displayName": "Beacon - Windows laptops",
+  "description": "Encrypted, Secure Boot, Defender on, firewall on, supported Windows 11, screen lock. Managed by Beacon.",
+  "passwordRequired": true,
+  "passwordMinimumLength": 8,
+  "passwordRequiredType": "deviceDefault",
+  "passwordMinutesOfInactivityBeforeLock": 15,
+  "osMinimumVersion": "10.0.22631",
+  "bitLockerEnabled": true,
+  "secureBootEnabled": true,
+  "codeIntegrityEnabled": true,
+  "storageRequireEncryption": true,
+  "activeFirewallRequired": true,
+  "defenderEnabled": true,
+  "rtpEnabled": true,
+  "antivirusRequired": true,
+  "antiSpywareRequired": true,
+  "scheduledActionsForRule": [
+    {"ruleName": "PasswordRequired", "scheduledActionConfigurations": [
+      {"actionType": "block", "gracePeriodHours": 24, "notificationTemplateId": "", "notificationMessageCCList": []}]}
+  ]
+}
