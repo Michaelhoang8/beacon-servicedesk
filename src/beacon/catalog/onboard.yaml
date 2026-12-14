@@ -32,6 +32,10 @@ steps:
     name: Provision cloud apps (SCIM)
     type: scim.sync
     with: {user: "{{ steps.account.sam }}", app: fieldbook}
+  - id: m365
+    name: Microsoft 365 account and licence
+    type: m365.sync
+    with: {user: "{{ steps.account.sam }}"}
   - id: laptop
     name: Image and deliver laptop
     type: task

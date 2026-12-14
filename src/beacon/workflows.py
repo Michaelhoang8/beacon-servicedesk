@@ -25,8 +25,9 @@ from jinja2.nativetypes import NativeEnvironment
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from . import itsm
+from . import itsm, m365
 from .directory import Directory, DirectoryError
+from .m365 import GraphError, Person
 from .models import Approval, StepRun, Ticket, WorkflowRun
 from .scim import ScimError, apps_from_org
 
@@ -259,6 +260,17 @@ def h_scim_sync(eng, s, run, sr, spec, ctx):
     return "done", res, f"{res['app']}: {', '.join(res['actions']) or 'already up to date'}"
 
 
+def h_m365_sync(eng, s, run, sr, spec, ctx):
+    w = render(spec["with"], ctx)
+    if eng.m365 is None:
+        return "done", {"skipped": True}, "Microsoft 365 is not connected here (no AZURE_* settings); skipped"
+    try:
+        res = eng.m365().sync_user(Person.from_ad(_ad(eng).get_user(w["user"])))
+    except (GraphError, RuntimeError) as e:
+        raise WorkflowError(f"Microsoft 365: {e}") from e
+    return "done", res, f"Microsoft 365: {', '.join(res['actions'])}"
+
+
 HANDLERS = {
     "approval": h_approval,
     "task": h_task,
@@ -274,6 +286,7 @@ HANDLERS = {
     "ad.unlock": h_unlock,
     "ad.check": h_check,
     "scim.sync": h_scim_sync,
+    "m365.sync": h_m365_sync,
 }
 WAITING_TYPES = {"approval", "task"}
 
@@ -292,6 +305,7 @@ class Engine:
         self.catalog = catalog or load_catalog()
         self.step_delay = float(os.environ.get("BEACON_STEP_DELAY", "0.8")) if step_delay is None else step_delay
         self.apps = apps_from_org(ORG)  # cloud apps provisioned over SCIM
+        self.m365 = m365.connect if m365.configured() else None  # Microsoft 365 tenant, when connected
         self.outbox: list[dict] = []
         self.secrets: dict[int, list[dict]] = {}  # run id -> one-time secrets (never stored in the database)
         self.version = 0  # bumped on every change; the UI listens for it

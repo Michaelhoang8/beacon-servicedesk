@@ -47,6 +47,7 @@ LICENSE_GROUP = "Beacon - Business Premium"
 EMERGENCY_GROUP = "Beacon - Emergency access (excluded from Conditional Access)"
 BUSINESS_PREMIUM = "SPB"  # skuPartNumber of Microsoft 365 Business Premium
 REPORT_ONLY = "enabledForReportingButNotEnforced"
+USER_FIELDS = "id,userPrincipalName,displayName,accountEnabled,jobTitle,department,employeeId,assignedLicenses,licenseAssignmentStates"
 
 
 class GraphError(Exception):
@@ -217,15 +218,15 @@ class Tenant:
         return f"{sam}@{self.domain}"
 
     def find_user(self, sam: str) -> dict | None:
-        sel = "id,userPrincipalName,displayName,accountEnabled,jobTitle,department,employeeId,assignedLicenses,licenseAssignmentStates"
+        """Look the person up, then re-read them by id: searches use an index that lags a few seconds behind writes."""
         found = self.g.all(
             "/users",
-            params={"$filter": f"employeeId eq {q(sam)}", "$select": sel, "$count": "true"},
+            params={"$filter": f"employeeId eq {q(sam)}", "$select": "id", "$count": "true"},
             headers={"ConsistencyLevel": "eventual"},
-        )
+        ) or self.g.all("/users", params={"$filter": f"userPrincipalName eq {q(self.upn(sam))}", "$select": "id"})
         if not found:
-            found = self.g.all("/users", params={"$filter": f"userPrincipalName eq {q(self.upn(sam))}", "$select": sel})
-        return found[0] if found else None
+            return None
+        return self.g.get(f"/users/{found[0]['id']}", params={"$select": USER_FIELDS})
 
     def sync_user(self, p: Person) -> dict:
         """Make the cloud account match AD. Safe to run again and again."""
@@ -463,6 +464,11 @@ def _grant(p: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------------------- cli
+def configured() -> bool:
+    """Beacon itself needs a client secret (or certificate) to reach the tenant; CI uses OIDC instead."""
+    return bool(os.environ.get("AZURE_TENANT_ID") and os.environ.get("AZURE_CLIENT_ID") and os.environ.get("AZURE_CLIENT_SECRET"))
+
+
 def connect() -> Tenant:
     tenant, client = os.environ.get("AZURE_TENANT_ID"), os.environ.get("AZURE_CLIENT_ID")
     if not tenant or not client:

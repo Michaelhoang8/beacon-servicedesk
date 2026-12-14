@@ -578,6 +578,18 @@ def create_app(
         wf.changed()
         return {"fixed": len(results), "results": results, "after": scim.drift(app_, directory)}
 
+    # ------------------------------------------------------------- Microsoft 365
+    @app.get("/api/m365")
+    def m365_status():
+        """The tenant now, when Beacon is connected to it; otherwise the last run recorded by CI against the real tenant."""
+        recorded = json.loads(resources.files("beacon").joinpath("m365_recorded.json").read_text())
+        if wf.m365 is None:
+            return recorded
+        try:
+            return {"recorded": False, "status": wf.m365().status(), "scenario": recorded["scenario"]}
+        except Exception as e:  # noqa: BLE001 - shown in the UI instead of failing the page
+            return {**recorded, "error": f"live tenant unreachable, showing the recorded run: {e}"}
+
     @app.get("/api/outbox")
     def outbox(limit: int = 30):
         return list(reversed(wf.outbox[-limit:]))

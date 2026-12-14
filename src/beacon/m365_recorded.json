@@ -1,0 +1,138 @@
+{
+ "recorded": true,
+ "run": "https://github.com/Michaelhoang8/beacon-servicedesk/actions/runs/49211103481",
+ "status": {
+  "tenant": "Default Directory",
+  "domain": "michaelhwork1264gmail.onmicrosoft.com",
+  "security_defaults": true,
+  "licences": [
+   {
+    "sku": "FLOW_FREE",
+    "used": 1,
+    "total": 10000
+   },
+   {
+    "sku": "SPB",
+    "used": 0,
+    "total": 25
+   },
+   {
+    "sku": "POWERAPPS_PER_USER",
+    "used": 1,
+    "total": 25
+   }
+  ],
+  "licensed_group": {
+   "name": "Beacon - Business Premium",
+   "members": 0
+  },
+  "conditional_access": [
+   {
+    "name": "Beacon - Require MFA for everyone",
+    "state": "enabledForReportingButNotEnforced",
+    "grant": [
+     "mfa"
+    ]
+   },
+   {
+    "name": "Beacon - Block legacy sign-in protocols",
+    "state": "enabledForReportingButNotEnforced",
+    "grant": [
+     "block"
+    ]
+   },
+   {
+    "name": "Beacon - Block sign-ins from outside Canada",
+    "state": "enabledForReportingButNotEnforced",
+    "grant": [
+     "block"
+    ]
+   },
+   {
+    "name": "Beacon - Admins need a compliant device and MFA",
+    "state": "enabledForReportingButNotEnforced",
+    "grant": [
+     "compliantDevice",
+     "mfa"
+    ]
+   }
+  ],
+  "compliance_policies": [
+   {
+    "name": "Beacon - Work phones (iOS)",
+    "platform": "ios"
+   },
+   {
+    "name": "Beacon - Windows laptops",
+    "platform": "windows10"
+   }
+  ],
+  "managed_devices": [],
+  "checked_at": "2026-12-14T04:16:42Z"
+ },
+ "scenario": {
+  "user": "beacontest103481",
+  "steps": [
+   {
+    "step": "joiner",
+    "t": "04:16:44",
+    "user": "beacontest103481",
+    "upn": "beacontest103481@michaelhwork1264gmail.onmicrosoft.com",
+    "id": "b87e59ab-6044-413f-a2d2-1ba317f3877c",
+    "actions": [
+     "created",
+     "added to Beacon - Business Premium"
+    ]
+   },
+   {
+    "step": "licence",
+    "t": "04:17:14",
+    "actions": [
+     "Business Premium Active (from group)"
+    ],
+    "licensed": true
+   },
+   {
+    "step": "mover",
+    "t": "04:17:15",
+    "user": "beacontest103481",
+    "upn": "beacontest103481@michaelhwork1264gmail.onmicrosoft.com",
+    "id": "b87e59ab-6044-413f-a2d2-1ba317f3877c",
+    "actions": [
+     "jobTitle -> Field Supervisor"
+    ]
+   },
+   {
+    "step": "again",
+    "t": "04:17:15",
+    "user": "beacontest103481",
+    "upn": "beacontest103481@michaelhwork1264gmail.onmicrosoft.com",
+    "id": "b87e59ab-6044-413f-a2d2-1ba317f3877c",
+    "actions": [
+     "jobTitle -> Field Supervisor"
+    ]
+   },
+   {
+    "step": "leaver",
+    "t": "04:17:16",
+    "user": "beacontest103481",
+    "upn": "beacontest103481@michaelhwork1264gmail.onmicrosoft.com",
+    "id": "b87e59ab-6044-413f-a2d2-1ba317f3877c",
+    "actions": [
+     "disabled",
+     "signed out everywhere",
+     "removed from Beacon - Business Premium (licence freed)"
+    ],
+    "account_enabled": false,
+    "sessions_valid_from": "2026-12-14T04:17:16Z"
+   },
+   {
+    "step": "cleanup",
+    "t": "04:17:17",
+    "actions": [
+     "test account deleted"
+    ]
+   }
+  ]
+ }
+}

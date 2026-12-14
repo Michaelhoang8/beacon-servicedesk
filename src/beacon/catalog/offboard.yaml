@@ -28,6 +28,10 @@ steps:
     name: Switch off cloud apps (SCIM)
     type: scim.sync
     with: {user: "{{ user }}", app: fieldbook}
+  - id: m365
+    name: Switch off Microsoft 365 and free the licence
+    type: m365.sync
+    with: {user: "{{ user }}"}
   - id: move
     name: Move to Disabled Users OU
     type: ad.move
