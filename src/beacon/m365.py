@@ -131,6 +131,17 @@ class Graph:
             page = self.get(nxt, headers=headers)
 
 
+def eventually(fn, sleep=time.sleep, tries: int = 8):
+    """Entra ID is eventually consistent: an object created a moment ago can 404 elsewhere for a few seconds."""
+    for i in range(tries):
+        try:
+            return fn()
+        except GraphError as e:
+            if e.status != 404 or i == tries - 1:
+                raise
+            sleep(3 + 2 * i)
+
+
 def q(value: str) -> str:
     """Quote a value for an OData $filter."""
     return "'" + value.replace("'", "''") + "'"
@@ -195,9 +206,8 @@ class Tenant:
         if sku is None:
             raise RuntimeError("the tenant has no Microsoft 365 Business Premium subscription")
         if not any(lic.get("skuId") == sku["skuId"] for lic in g.get("assignedLicenses", [])):
-            self.g.post(
-                f"/groups/{g['id']}/assignLicense", {"addLicenses": [{"skuId": sku["skuId"], "disabledPlans": []}], "removeLicenses": []}
-            )
+            body = {"addLicenses": [{"skuId": sku["skuId"], "disabledPlans": []}], "removeLicenses": []}
+            eventually(lambda: self.g.post(f"/groups/{g['id']}/assignLicense", body))
             g["assignedLicenses"] = [{"skuId": sku["skuId"]}]
         return g
 
@@ -253,7 +263,7 @@ class Tenant:
                 if "accountEnabled" in changed:
                     actions.append("re-enabled")
                 actions += [f"{k} -> {v}" for k, v in changed.items() if k != "accountEnabled"]
-            if self.add_member(lic["id"], u["id"]):
+            if eventually(lambda: self.add_member(lic["id"], u["id"])):
                 actions.append(f"added to {LICENSE_GROUP}")
             if p.manager:
                 mgr = self.find_user(p.manager)
@@ -345,7 +355,7 @@ class Tenant:
             body = self.render_ca(spec, locations, emergency["id"], enforce)
             cur = have_ca.get(spec["displayName"])
             if cur is None:
-                self.g.post("/identity/conditionalAccess/policies", body)
+                eventually(lambda b=body: self.g.post("/identity/conditionalAccess/policies", b))
                 done.append({"kind": "conditional access", "name": spec["displayName"], "change": "created", "state": body["state"]})
             else:
                 self.g.patch(f"/identity/conditionalAccess/policies/{cur['id']}", body)
@@ -362,10 +372,8 @@ class Tenant:
                     {k: v for k, v in spec.items() if k != "scheduledActionsForRule"},
                 )
                 change = "updated"
-            self.g.post(
-                f"/deviceManagement/deviceCompliancePolicies/{cur['id']}/assign",
-                {"assignments": [{"target": {"@odata.type": "#microsoft.graph.groupAssignmentTarget", "groupId": lic["id"]}}]},
-            )
+            target = {"assignments": [{"target": {"@odata.type": "#microsoft.graph.groupAssignmentTarget", "groupId": lic["id"]}}]}
+            eventually(lambda cid=cur["id"], body=target: self.g.post(f"/deviceManagement/deviceCompliancePolicies/{cid}/assign", body))
             done.append({"kind": "intune compliance", "name": spec["displayName"], "change": change, "assigned_to": LICENSE_GROUP})
         return done
 
