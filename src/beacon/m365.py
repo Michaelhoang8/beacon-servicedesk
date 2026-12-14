@@ -137,7 +137,8 @@ def eventually(fn, sleep=time.sleep, tries: int = 8):
         try:
             return fn()
         except GraphError as e:
-            if e.status != 404 or i == tries - 1:
+            missing = e.status == 404 or (e.status == 400 and "does not exist" in e.message)
+            if not missing or i == tries - 1:
                 raise
             sleep(3 + 2 * i)
 
