@@ -456,7 +456,11 @@ class Tenant:
         step("again", self.sync_user(p))  # idempotent: nothing to do
         p.enabled = False
         step("leaver", self.sync_user(p))
-        u = self.g.get(f"/users/{uid}", params={"$select": "accountEnabled,signInSessionsValidFromDateTime"})
+        for _ in range(12):  # check what the tenant itself says, once replicas catch up
+            u = self.g.get(f"/users/{uid}", params={"$select": "accountEnabled,signInSessionsValidFromDateTime"})
+            if u["accountEnabled"] is False:
+                break
+            wait(5)
         steps[-1]["account_enabled"] = u["accountEnabled"]
         steps[-1]["sessions_valid_from"] = u.get("signInSessionsValidFromDateTime")
         self.g.delete(f"/users/{uid}")  # soft delete: Entra keeps it 30 days, then it's gone
