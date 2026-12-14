@@ -175,6 +175,7 @@ class Tenant:
         self.config = config
         self._domain: str | None = None
         self._groups: dict[str, dict] = {}
+        self._written: dict[str, dict] = {}  # what we just wrote, since Entra ID replicas can serve the old value for a few seconds
 
     # ---------------------------------------------------------------- basics
     @property
@@ -226,7 +227,8 @@ class Tenant:
         ) or self.g.all("/users", params={"$filter": f"userPrincipalName eq {q(self.upn(sam))}", "$select": "id"})
         if not found:
             return None
-        return self.g.get(f"/users/{found[0]['id']}", params={"$select": USER_FIELDS})
+        u = self.g.get(f"/users/{found[0]['id']}", params={"$select": USER_FIELDS})
+        return {**u, **self._written.get(u["id"], {})}
 
     def sync_user(self, p: Person) -> dict:
         """Make the cloud account match AD. Safe to run again and again."""
@@ -256,12 +258,14 @@ class Tenant:
                         "passwordProfile": {"password": pw, "forceChangePasswordNextSignIn": True},
                     },
                 )
+                self._written[u["id"]] = {**profile, "accountEnabled": True}
                 actions.append("created")
             else:
                 changed = {k: v for k, v in profile.items() if k in ("displayName", "jobTitle", "department") and u.get(k) != v}
                 if not u.get("accountEnabled", True):
                     changed["accountEnabled"] = True
                 self.g.patch(f"/users/{u['id']}", {**profile, "accountEnabled": True})  # idempotent; also sets usageLocation
+                self._written[u["id"]] = {**profile, "accountEnabled": True}
                 if "accountEnabled" in changed:
                     actions.append("re-enabled")
                 actions += [f"{k} -> {v}" for k, v in changed.items() if k != "accountEnabled"]
@@ -274,6 +278,7 @@ class Tenant:
         elif u is not None:
             if u.get("accountEnabled", True):
                 self.g.patch(f"/users/{u['id']}", {"accountEnabled": False})
+                self._written.setdefault(u["id"], {})["accountEnabled"] = False
                 actions.append("disabled")
             self.g.post(f"/users/{u['id']}/revokeSignInSessions")
             actions.append("signed out everywhere")

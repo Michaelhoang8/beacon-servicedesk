@@ -1,6 +1,6 @@
 {
  "recorded": true,
- "run": "https://github.com/Michaelhoang8/beacon-servicedesk/actions/runs/49211103481",
+ "run": "https://github.com/Michaelhoang8/beacon-servicedesk/actions/runs/49211878561",
  "status": {
   "tenant": "Default Directory",
   "domain": "michaelhwork1264gmail.onmicrosoft.com",
@@ -68,17 +68,17 @@
    }
   ],
   "managed_devices": [],
-  "checked_at": "2026-12-14T04:16:42Z"
+  "checked_at": "2026-12-14T04:23:08Z"
  },
  "scenario": {
-  "user": "beacontest103481",
+  "user": "beacontest878561",
   "steps": [
    {
     "step": "joiner",
-    "t": "04:16:44",
-    "user": "beacontest103481",
-    "upn": "beacontest103481@michaelhwork1264gmail.onmicrosoft.com",
-    "id": "b87e59ab-6044-413f-a2d2-1ba317f3877c",
+    "t": "04:23:09",
+    "user": "beacontest878561",
+    "upn": "beacontest878561@michaelhwork1264gmail.onmicrosoft.com",
+    "id": "68d66e2f-2e31-403e-87de-fd66ca0bd18a",
     "actions": [
      "created",
      "added to Beacon - Business Premium"
@@ -86,7 +86,7 @@
    },
    {
     "step": "licence",
-    "t": "04:17:14",
+    "t": "04:23:50",
     "actions": [
      "Business Premium Active (from group)"
     ],
@@ -94,41 +94,41 @@
    },
    {
     "step": "mover",
-    "t": "04:17:15",
-    "user": "beacontest103481",
-    "upn": "beacontest103481@michaelhwork1264gmail.onmicrosoft.com",
-    "id": "b87e59ab-6044-413f-a2d2-1ba317f3877c",
+    "t": "04:23:51",
+    "user": "beacontest878561",
+    "upn": "beacontest878561@michaelhwork1264gmail.onmicrosoft.com",
+    "id": "68d66e2f-2e31-403e-87de-fd66ca0bd18a",
     "actions": [
      "jobTitle -> Field Supervisor"
     ]
    },
    {
     "step": "again",
-    "t": "04:17:15",
-    "user": "beacontest103481",
-    "upn": "beacontest103481@michaelhwork1264gmail.onmicrosoft.com",
-    "id": "b87e59ab-6044-413f-a2d2-1ba317f3877c",
+    "t": "04:23:52",
+    "user": "beacontest878561",
+    "upn": "beacontest878561@michaelhwork1264gmail.onmicrosoft.com",
+    "id": "68d66e2f-2e31-403e-87de-fd66ca0bd18a",
     "actions": [
      "jobTitle -> Field Supervisor"
     ]
    },
    {
     "step": "leaver",
-    "t": "04:17:16",
-    "user": "beacontest103481",
-    "upn": "beacontest103481@michaelhwork1264gmail.onmicrosoft.com",
-    "id": "b87e59ab-6044-413f-a2d2-1ba317f3877c",
+    "t": "04:23:53",
+    "user": "beacontest878561",
+    "upn": "beacontest878561@michaelhwork1264gmail.onmicrosoft.com",
+    "id": "68d66e2f-2e31-403e-87de-fd66ca0bd18a",
     "actions": [
      "disabled",
      "signed out everywhere",
      "removed from Beacon - Business Premium (licence freed)"
     ],
-    "account_enabled": false,
-    "sessions_valid_from": "2026-12-14T04:17:16Z"
+    "account_enabled": true,
+    "sessions_valid_from": "2026-12-14T04:23:09Z"
    },
    {
     "step": "cleanup",
-    "t": "04:17:17",
+    "t": "04:23:54",
     "actions": [
      "test account deleted"
     ]
