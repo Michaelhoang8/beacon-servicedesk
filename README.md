@@ -74,6 +74,28 @@ CI proves all of this in a browser. It brings up the whole stack with Docker Com
 - signing out ends the session;
 - Fieldbook ends up matching AD after a reconcile.
 
+## Microsoft 365, Entra ID and Intune
+
+Most companies run Active Directory *and* Microsoft 365. Beacon connects to a real Microsoft 365 tenant (a lab tenant on a Business Premium trial) so onboarding and offboarding reach the cloud too.
+- **Joiners get a cloud account and a licence.** Beacon creates the Entra ID account and adds it to a licensing group. Entra ID's group-based licensing then hands out Microsoft 365 Business Premium, which took about 30 seconds in the live run.
+- **Movers get updated.** Title, department and manager follow AD.
+- **Leavers are switched off the same day.** Beacon disables the account, signs it out of every session, and removes it from the licensing group, which frees the licence.
+- **Running it again changes nothing.** Every sync is a reconcile, so repeating it is safe.
+
+<p align="center"><img src="docs/media/m365-console.png" alt="Beacon's Microsoft 365 page: licences, four Conditional Access rules in report-only, two Intune compliance policies, and a timeline of a live joiner-to-leaver run" width="100%"></p>
+
+**Security settings live in the repo, not in someone's head** (`deploy/m365/`).
+- **Conditional Access (sign-in rules):** require MFA for everyone, block old sign-in protocols that can't do MFA, block sign-ins from outside Canada, and require admins to use a compliant device plus MFA.
+- **Intune compliance:** Windows laptops need BitLocker, Secure Boot, Defender, a firewall and a current Windows 11. Work iPhones need a passcode and must not be jailbroken. Both policies apply to everyone in the licensing group.
+- **`plan` shows what would change and `apply` makes it so,** the same way Terraform works.
+- **Nothing locks anyone out by mistake.**
+  - Sign-in rules go in as **report-only** unless enforcement is asked for, so they log what they would have blocked without blocking it.
+  - Every rule skips an emergency-access group.
+
+<p align="center"><img src="docs/media/entra-conditional-access.png" alt="Entra admin center: the four Beacon Conditional Access policies, in report-only" width="49%"> <img src="docs/media/intune-compliance.png" alt="Intune admin center: the Windows and iOS compliance policies Beacon created" width="49%"></p>
+
+**No passwords or secrets anywhere.** The [Microsoft 365 workflow](.github/workflows/m365.yml) runs from GitHub Actions. GitHub's own short-lived token is swapped for a Microsoft Graph token through a *federated credential*, which trusts only this repo's `m365-lab` environment, and only on `main`. A recorded live run (the timeline above) ships with the app, so the page works without a tenant.
+
 ## How it fits together
 
 <p align="center"><img src="docs/media/arch.png" alt="Architecture"></p>
@@ -169,7 +191,7 @@ beacon-seed demo && beacon
 
 ## Testing
 
-- `pytest` runs **78 tests**, including SCIM protocol and joiner/mover/leaver tests, access reviews against the real DC, and sign-in tests against a stand-in identity provider that try forged, replayed and expired tokens. The original suite also runs against the **real domain controller**: least privilege, lockout and unlock, real sign-ins, onboarding through offboarding over HTTP, owner approvals and journaled agent actions.
+- `pytest` runs **90 tests**, including Microsoft 365 rules against a stand-in for Microsoft Graph (licences, report-only by default, the emergency-access exclusion, throttling), including SCIM protocol and joiner/mover/leaver tests, access reviews against the real DC, and sign-in tests against a stand-in identity provider that try forged, replayed and expired tokens. The original suite also runs against the **real domain controller**: least privilege, lockout and unlock, real sign-ins, onboarding through offboarding over HTTP, owner approvals and journaled agent actions.
 - **Pester** tests the PowerShell module.
 - CI (GitHub Actions) provisions a Samba AD DC on the runner, runs both suites against it with PostgreSQL, brings up the **Docker Compose** stack and performs a self-service unlock against the containerised DC, and scans images and configs with **Trivy**.
 
@@ -178,6 +200,11 @@ beacon-seed demo && beacon
 - The domain is a **lab** (Samba AD, which speaks the same LDAP/Kerberos protocols as Windows AD), and the company and its people are fictional.
 - **Not covered:** Entra ID, Microsoft 365, Intune and Group Policy objects. Email delivery isn't covered either: notifications go to an outbox shown on the ticket.
 - **Keycloak runs in development mode over plain HTTP on localhost.** The client secret, session secret and SCIM token in `docker-compose.yml` are lab defaults. A real deployment would use HTTPS and a secrets store.
+- **Microsoft 365 is a lab tenant on a 30-day trial.**
+  - Accounts are created through Microsoft Graph. A real hybrid company would usually sync them with Entra Connect.
+  - No real devices are enrolled in Intune.
+  - Conditional Access stays report-only, and Microsoft's security defaults are left on.
+  - When Beacon itself (not CI) runs the Microsoft 365 step, it needs a client secret. Without one, that onboarding step is skipped.
 - **Fieldbook keeps its accounts in memory,** so restarting it empties it and a reconcile refills it. Access reviews are driven through the API; there's no reviewer screen in the UI yet.
 - The workflow engine is a small purpose-built one, not ServiceNow. It shows the same ideas: catalog items, approvals, tasks and automated fulfilment.
 

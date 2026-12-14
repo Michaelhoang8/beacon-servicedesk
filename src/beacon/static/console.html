@@ -528,8 +528,8 @@ async function cloud(){
   const when = new Date(st.checked_at).toLocaleString("en-CA", {dateStyle: "medium", timeStyle: "short"});
   const stateChip = s => s === "enabled" ? '<span class="chip bad">enforced</span>' : s === "disabled" ? '<span class="chip">off</span>' : '<span class="chip info">report-only</span>';
   const grant = g => g.map(x => ({mfa: "MFA", block: "block", compliantDevice: "compliant device"})[x] || x).join(" + ");
-  const steps = r.scenario.steps.filter(s => s.step !== "again");
-  const label = {joiner: "Joiner: account created", licence: "Licence arrives from the group", mover: "Mover: promoted", leaver: "Leaver: switched off", cleanup: "Test account removed"};
+  const steps = r.scenario.steps;
+  const label = {joiner: "Joiner: account created", licence: "Licence arrives from the group", mover: "Mover: promoted", again: "Same reconcile again", leaver: "Leaver: switched off", cleanup: "Test account removed"};
   $("#main").innerHTML = header("Microsoft 365", `${esc(st.domain)} · ${r.recorded ? `recorded from the live tenant ${when} (<a href="${r.run}" target="_blank" style="color:var(--cyan)">CI run</a>)` : "live"}`) + `
     ${r.error ? `<div class="card" style="border-color:rgba(255,197,61,.4);margin-bottom:14px;color:var(--amber)">${esc(r.error)}</div>` : ""}
     <div class="grid kpis">${kpi("Business Premium", spb.used, "", `of ${spb.total} licences in use`, "key", "linear-gradient(135deg,#7c5cff,#3ad1ff)")}
