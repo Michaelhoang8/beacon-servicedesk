@@ -210,7 +210,7 @@ beacon-seed demo && beacon
 
 ## Why I built it
 
-IT support and system administrator postings in Calgary keep asking for the same things: Active Directory administration, account lifecycle, PowerShell automation, ticketing with SLAs and ITIL process. I built this so I could do each of them end to end, not just list them.
+Everyday IT support and system administration comes down to the same things: Active Directory administration, account lifecycle, PowerShell automation, and ticketing with SLAs and ITIL process. I built this so I could do each of them end to end, not just list them.
 
 <details>
 <summary>Re-recording the demo</summary>
